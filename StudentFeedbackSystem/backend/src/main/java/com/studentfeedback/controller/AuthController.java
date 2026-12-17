@@ -3,6 +3,8 @@ package com.studentfeedback.controller;
 import com.studentfeedback.dto.LoginRequest;
 import com.studentfeedback.dto.LoginResponse;
 import com.studentfeedback.dto.RegisterRequest;
+import com.studentfeedback.dto.RegistrationResponse;
+import com.studentfeedback.dto.TeacherRegisterRequest;
 import com.studentfeedback.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -24,8 +26,13 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
-    @PostMapping("/register")
-    public ResponseEntity<LoginResponse> register(@Valid @RequestBody RegisterRequest request) {
+    @PostMapping({"/register", "/register/student"})
+    public ResponseEntity<RegistrationResponse> registerStudent(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.registerStudent(request));
+    }
+
+    @PostMapping("/register/teacher")
+    public ResponseEntity<RegistrationResponse> registerTeacher(@Valid @RequestBody TeacherRegisterRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.registerTeacher(request));
     }
 }

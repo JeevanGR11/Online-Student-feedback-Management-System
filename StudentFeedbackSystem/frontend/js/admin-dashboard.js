@@ -41,6 +41,7 @@
       subjects: [],
       assignments: [],
       feedbacks: [],
+      usersManagement: { summary: {}, users: [] },
       departmentReports: [],
       teacherAnalytics: [],
       subjectAnalytics: [],
@@ -1110,6 +1111,202 @@
       }
     });
 
+    const userDetailsModalEl = document.getElementById("userDetailsModal");
+    const userDetailsModal = userDetailsModalEl && window.bootstrap ? new window.bootstrap.Modal(userDetailsModalEl) : null;
+
+    function formatStatusBadge(status) {
+      switch ((status || "").toUpperCase()) {
+        case "PENDING":
+          return '<span class="badge rounded-pill" style="background-color:#fef3c7;color:#b45309;">PENDING</span>';
+        case "APPROVED":
+          return '<span class="badge rounded-pill" style="background-color:#dcfce7;color:#15803d;">APPROVED</span>';
+        case "REJECTED":
+          return '<span class="badge rounded-pill" style="background-color:#fee2e2;color:#b91c1c;">REJECTED</span>';
+        case "DEACTIVATED":
+          return '<span class="badge rounded-pill" style="background-color:#e2e8f0;color:#475569;">DEACTIVATED</span>';
+        default:
+          return '<span class="badge rounded-pill bg-light text-dark">' + escapeHtml(status || "UNKNOWN") + "</span>";
+      }
+    }
+
+    async function handleUserAction(userPk, action) {
+      try {
+        if (action === "approve") {
+          await window.SFMSApi.admin.approveUser(userPk);
+          showToast("User account approved and activated.", "success");
+        } else if (action === "reject") {
+          await window.SFMSApi.admin.rejectUser(userPk);
+          showToast("User registration rejected.", "warning");
+        } else if (action === "activate") {
+          await window.SFMSApi.admin.activateUser(userPk);
+          showToast("User account activated.", "success");
+        } else if (action === "deactivate") {
+          await window.SFMSApi.admin.deactivateUser(userPk);
+          showToast("User account deactivated.", "warning");
+        }
+        if (userDetailsModal) userDetailsModal.hide();
+        await loadAll();
+      } catch (err) {
+        showToast(err.message || "Failed to update account status.", "danger");
+      }
+    }
+
+    function openUserDetailsModal(userPk) {
+      const users = (state.usersManagement && state.usersManagement.users) || [];
+      const u = users.find(function (x) { return Number(x.id) === Number(userPk); });
+      if (!u) return;
+
+      document.getElementById("userDetailsModalLabel").textContent = u.fullName + " (" + u.userId + ")";
+      document.getElementById("userDetailsSubtitle").textContent = u.role + " Account · Registered " + (u.registeredAt || "").replace("T", " ").slice(0, 19);
+
+      const items = [
+        { label: "Full Name", value: u.fullName },
+        { label: "User ID", value: u.userId },
+        { label: "Role", value: u.role },
+        { label: "Account Status", html: formatStatusBadge(u.status) },
+        { label: "Email Address", value: u.email },
+        { label: "Phone Number", value: u.phoneNumber || "N/A" },
+        { label: "Department", value: u.departmentName },
+        {
+          label: u.role === "STUDENT" ? "Semester & Roll / USN" : "Designation",
+          value: u.role === "STUDENT"
+            ? "Semester " + (u.semester || "-") + " · " + (u.rollNumber || u.userId)
+            : (u.designation || "Faculty"),
+        },
+        { label: "Registered At (UTC)", value: (u.registeredAt || "").replace("T", " ").slice(0, 19) },
+      ];
+
+      document.getElementById("userDetailsBodyGrid").innerHTML = items
+        .map(function (it) {
+          return (
+            '<div class="col-12 col-sm-6">' +
+            '<div class="soft-gray-card h-100 p-3">' +
+            '<div class="small text-muted">' + escapeHtml(it.label) + "</div>" +
+            '<div class="fw-semibold text-dark mt-1">' + (it.html ? it.html : escapeHtml(String(it.value || "-"))) + "</div>" +
+            "</div></div>"
+          );
+        })
+        .join("");
+
+      const actionGroup = document.getElementById("userDetailsActionGroup");
+      let btns = "";
+      if (u.status === "PENDING") {
+        btns += '<button type="button" class="btn btn-success btn-sm js-modal-user-action" data-action="approve"><i class="bi bi-check-circle me-1"></i>Approve</button>';
+        btns += '<button type="button" class="btn btn-outline-danger btn-sm js-modal-user-action" data-action="reject"><i class="bi bi-x-circle me-1"></i>Reject</button>';
+      } else if (u.status === "APPROVED") {
+        btns += '<button type="button" class="btn btn-outline-warning btn-sm js-modal-user-action" data-action="deactivate"><i class="bi bi-pause-circle me-1"></i>Deactivate</button>';
+      } else {
+        btns += '<button type="button" class="btn btn-success btn-sm js-modal-user-action" data-action="activate"><i class="bi bi-play-circle me-1"></i>Activate</button>';
+      }
+      actionGroup.innerHTML = btns;
+      actionGroup.querySelectorAll(".js-modal-user-action").forEach(function (b) {
+        b.addEventListener("click", function () {
+          handleUserAction(u.id, b.dataset.action);
+        });
+      });
+
+      if (userDetailsModal) userDetailsModal.show();
+    }
+
+    function renderUsersManagement() {
+      const mgmt = state.usersManagement || {};
+      const summary = mgmt.summary || {};
+      const users = mgmt.users || [];
+
+      document.getElementById("umStudentCount").textContent = String(summary.studentCount || 0);
+      document.getElementById("umTeacherCount").textContent = String(summary.teacherCount || 0);
+      document.getElementById("umPendingCount").textContent = String(summary.pendingCount || 0);
+      document.getElementById("umApprovedCount").textContent = String(summary.approvedCount || 0);
+
+      const pendingBadge = document.getElementById("sidebarPendingBadge");
+      if (pendingBadge) {
+        const pc = Number(summary.pendingCount || 0);
+        pendingBadge.textContent = String(pc);
+        pendingBadge.classList.toggle("d-none", pc === 0);
+      }
+
+      const search = (document.getElementById("userMgmtSearch").value || "").trim().toLowerCase();
+      const roleFilter = document.getElementById("userMgmtRoleFilter").value;
+      const statusFilter = document.getElementById("userMgmtStatusFilter").value;
+
+      const filtered = users.filter(function (u) {
+        const matchesSearch =
+          !search ||
+          (u.fullName || "").toLowerCase().includes(search) ||
+          (u.userId || "").toLowerCase().includes(search) ||
+          (u.email || "").toLowerCase().includes(search) ||
+          (u.departmentName || "").toLowerCase().includes(search);
+        const matchesRole = roleFilter === "ALL" || u.role === roleFilter;
+        const matchesStatus = statusFilter === "ALL" || u.status === statusFilter;
+        return matchesSearch && matchesRole && matchesStatus;
+      });
+
+      const tbody = document.getElementById("userManagementTableBody");
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No matching user accounts found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map(function (u) {
+          const roleBadge =
+            u.role === "TEACHER"
+              ? '<span class="badge rounded-pill" style="background-color:#e0f2fe;color:#0369a1;">TEACHER</span>'
+              : '<span class="badge rounded-pill" style="background-color:#ccfbf1;color:#0f766e;">STUDENT</span>';
+
+          let actionBtns =
+            '<button type="button" class="btn btn-sm btn-soft-back me-1 js-user-details" data-id="' + u.id + '" title="View Registration Details"><i class="bi bi-eye"></i></button>';
+
+          if (u.status === "PENDING") {
+            actionBtns +=
+              '<button type="button" class="btn btn-sm btn-outline-success me-1 js-user-action" data-id="' + u.id + '" data-action="approve">Approve</button>' +
+              '<button type="button" class="btn btn-sm btn-outline-danger js-user-action" data-id="' + u.id + '" data-action="reject">Reject</button>';
+          } else if (u.status === "APPROVED") {
+            actionBtns +=
+              '<button type="button" class="btn btn-sm btn-outline-warning js-user-action" data-id="' + u.id + '" data-action="deactivate">Deactivate</button>';
+          } else {
+            actionBtns +=
+              '<button type="button" class="btn btn-sm btn-outline-success js-user-action" data-id="' + u.id + '" data-action="activate">Activate</button>';
+          }
+
+          return (
+            "<tr>" +
+            '<td><div class="fw-semibold text-dark">' + escapeHtml(u.fullName) + '</div><div class="small text-muted">' + escapeHtml(u.phoneNumber || "") + "</div></td>" +
+            '<td><div class="fw-bold text-dark">' + escapeHtml(u.userId) + "</div>" + roleBadge + "</td>" +
+            '<td class="small">' + escapeHtml(u.email) + "</td>" +
+            '<td class="small">' + escapeHtml(u.departmentName) + "</td>" +
+            '<td class="small text-muted">' + escapeHtml((u.registeredAt || "").slice(0, 10)) + "</td>" +
+            "<td>" + formatStatusBadge(u.status) + "</td>" +
+            '<td class="text-end text-nowrap">' + actionBtns + "</td>" +
+            "</tr>"
+          );
+        })
+        .join("");
+
+      tbody.querySelectorAll(".js-user-details").forEach(function (btn) {
+        btn.addEventListener("click", function () { openUserDetailsModal(btn.dataset.id); });
+      });
+      tbody.querySelectorAll(".js-user-action").forEach(function (btn) {
+        btn.addEventListener("click", function () { handleUserAction(btn.dataset.id, btn.dataset.action); });
+      });
+    }
+
+    ["userMgmtSearch", "userMgmtRoleFilter", "userMgmtStatusFilter"].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener(id === "userMgmtSearch" ? "input" : "change", renderUsersManagement);
+      }
+    });
+    const resetUserMgmtBtn = document.getElementById("userMgmtResetBtn");
+    if (resetUserMgmtBtn) {
+      resetUserMgmtBtn.addEventListener("click", function () {
+        document.getElementById("userMgmtSearch").value = "";
+        document.getElementById("userMgmtRoleFilter").value = "ALL";
+        document.getElementById("userMgmtStatusFilter").value = "ALL";
+        renderUsersManagement();
+      });
+    }
+
     async function loadAll() {
       const loadingBar = document.getElementById("adminLoadingBar");
       const alertBox = document.getElementById("adminAlert");
@@ -1125,6 +1322,7 @@
           subjects: data.subjects || [],
           assignments: data.assignments || [],
           feedbacks: data.feedbacks || [],
+          usersManagement: data.usersManagement || { summary: {}, users: [] },
           departmentReports: data.departmentReports || [],
           teacherAnalytics: data.teacherAnalytics || [],
           subjectAnalytics: data.subjectAnalytics || [],
@@ -1144,6 +1342,7 @@
         populateDepartmentSelects();
         renderProfileAndSystemInfo();
         renderOverviewSummary();
+        renderUsersManagement();
         renderStudentsTable();
         renderTeachersTable();
         renderDepartmentsTable();

@@ -23,15 +23,19 @@ class LiveWebServerIntegrationTest {
         String[] pages = {
             "/index.html",
             "/pages/student-login.html",
+            "/pages/student-register.html",
             "/pages/teacher-login.html",
+            "/pages/teacher-register.html",
             "/pages/admin-login.html",
             "/pages/student-dashboard.html",
             "/pages/teacher-dashboard.html",
             "/pages/admin-dashboard.html",
             "/css/styles.css",
+            "/js/env-config.js",
             "/js/config.js",
             "/js/api.js",
-            "/js/login.js"
+            "/js/login.js",
+            "/js/register.js"
         };
         for (String path : pages) {
             ResponseEntity<String> res = restTemplate.getForEntity(path, String.class);

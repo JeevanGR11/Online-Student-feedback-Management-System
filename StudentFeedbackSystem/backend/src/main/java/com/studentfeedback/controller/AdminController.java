@@ -1,6 +1,7 @@
 package com.studentfeedback.controller;
 
 import com.studentfeedback.dto.*;
+import com.studentfeedback.entity.AccountStatus;
 import com.studentfeedback.service.AdminService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -104,6 +105,36 @@ public class AdminController {
     public ResponseEntity<Void> deleteDepartment(@PathVariable Long id) {
         adminService.deleteDepartment(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/users")
+    public ResponseEntity<Map<String, Object>> listManagedUsers() {
+        return ResponseEntity.ok(adminService.getUsersManagement());
+    }
+
+    @GetMapping("/users/{id}")
+    public ResponseEntity<Map<String, Object>> getUserDetails(@PathVariable Long id) {
+        return ResponseEntity.ok(adminService.getUserDetails(id));
+    }
+
+    @PutMapping("/users/{id}/approve")
+    public ResponseEntity<Map<String, Object>> approveUser(@PathVariable Long id) {
+        return ResponseEntity.ok(adminService.updateUserStatus(id, AccountStatus.APPROVED));
+    }
+
+    @PutMapping("/users/{id}/reject")
+    public ResponseEntity<Map<String, Object>> rejectUser(@PathVariable Long id) {
+        return ResponseEntity.ok(adminService.updateUserStatus(id, AccountStatus.REJECTED));
+    }
+
+    @PutMapping("/users/{id}/activate")
+    public ResponseEntity<Map<String, Object>> activateUser(@PathVariable Long id) {
+        return ResponseEntity.ok(adminService.updateUserStatus(id, AccountStatus.APPROVED));
+    }
+
+    @PutMapping("/users/{id}/deactivate")
+    public ResponseEntity<Map<String, Object>> deactivateUser(@PathVariable Long id) {
+        return ResponseEntity.ok(adminService.updateUserStatus(id, AccountStatus.DEACTIVATED));
     }
 
     @PostMapping("/change-password")

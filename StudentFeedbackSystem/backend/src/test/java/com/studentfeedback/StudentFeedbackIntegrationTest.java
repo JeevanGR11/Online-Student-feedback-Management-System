@@ -97,29 +97,180 @@ class StudentFeedbackIntegrationTest {
                 .content(objectMapper.writeValueAsString(Map.of("userId", "STU001", "password", "Student@123", "role", "ADMIN"))))
             .andExpect(status().isUnauthorized());
 
-        // Student registration
+        // Student registration -> defaults to PENDING, blocks login until Admin approves
         MvcResult deptRes = mockMvc.perform(get("/api/departments")).andExpect(status().isOk()).andReturn();
         long deptId = objectMapper.readTree(deptRes.getResponse().getContentAsString()).get(0).get("id").asLong();
 
+        String studentRegPayload = objectMapper.writeValueAsString(Map.of(
+            "userId", "STU099",
+            "fullName", "New Registered Student",
+            "email", "stu099@university.edu",
+            "password", "Pass@123",
+            "confirmPassword", "Pass@123",
+            "departmentId", deptId,
+            "semester", 5,
+            "rollNumber", "CS2024-099",
+            "phoneNumber", "+1 (555) 999-0001"
+        ));
+
         MvcResult regRes = mockMvc.perform(post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(Map.of(
-                    "userId", "STU099",
-                    "fullName", "New Registered Student",
-                    "email", "stu099@university.edu",
-                    "password", "Pass@123",
-                    "departmentId", deptId,
-                    "semester", 5,
-                    "rollNumber", "CS2024-099",
-                    "phoneNumber", "+1 (555) 999-0001"
-                ))))
+                .content(studentRegPayload))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.token").isNotEmpty())
+            .andExpect(jsonPath("$.status").value("PENDING"))
+            .andExpect(jsonPath("$.user.userId").value("STU099"))
             .andExpect(jsonPath("$.user.role").value("STUDENT"))
+            .andExpect(jsonPath("$.token").doesNotExist())
             .andReturn();
 
         assertThat(regRes.getResponse().getContentAsString()).doesNotContain("Pass@123");
         assertThat(regRes.getResponse().getContentAsString()).doesNotContain("passwordHash");
+
+        // Duplicate USN/Student ID and duplicate email rejected with 409 Conflict
+        mockMvc.perform(post("/api/auth/register/student")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "userId", "STU099",
+                    "fullName", "Dup Student",
+                    "email", "other_stu099@university.edu",
+                    "password", "Pass@123",
+                    "confirmPassword", "Pass@123",
+                    "departmentId", deptId,
+                    "semester", 5,
+                    "phoneNumber", "+1 555 999 0002"
+                ))))
+            .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/api/auth/register/student")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "userId", "STU098",
+                    "fullName", "Dup Email Student",
+                    "email", "stu099@university.edu",
+                    "password", "Pass@123",
+                    "confirmPassword", "Pass@123",
+                    "departmentId", deptId,
+                    "semester", 5,
+                    "phoneNumber", "+1 555 999 0003"
+                ))))
+            .andExpect(status().isConflict());
+
+        // Self-registering as ADMIN must never be permitted
+        mockMvc.perform(post("/api/auth/register/student")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "userId", "ADM999",
+                    "fullName", "Attempted Admin",
+                    "email", "adm999@university.edu",
+                    "password", "Pass@123",
+                    "confirmPassword", "Pass@123",
+                    "departmentId", deptId,
+                    "semester", 5,
+                    "phoneNumber", "+1 555 999 0004",
+                    "role", "ADMIN"
+                ))))
+            .andExpect(status().isForbidden());
+
+        // PENDING student cannot log in
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("userId", "STU099", "password", "Pass@123", "role", "STUDENT"))))
+            .andExpect(status().isForbidden());
+
+        // Teacher registration -> PENDING, duplicate Employee ID / email blocked, login blocked until approved
+        mockMvc.perform(post("/api/auth/register/teacher")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "userId", "TCH099",
+                    "fullName", "New Registered Teacher",
+                    "email", "tch099@university.edu",
+                    "password", "Teach@123",
+                    "confirmPassword", "Teach@123",
+                    "departmentId", deptId,
+                    "phoneNumber", "+1 555 888 0001"
+                ))))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("PENDING"))
+            .andExpect(jsonPath("$.user.userId").value("TCH099"))
+            .andExpect(jsonPath("$.user.role").value("TEACHER"));
+
+        mockMvc.perform(post("/api/auth/register/teacher")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "userId", "TCH099",
+                    "fullName", "Dup Teacher",
+                    "email", "other_tch099@university.edu",
+                    "password", "Teach@123",
+                    "confirmPassword", "Teach@123",
+                    "departmentId", deptId,
+                    "phoneNumber", "+1 555 888 0002"
+                ))))
+            .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("userId", "TCH099", "password", "Teach@123", "role", "TEACHER"))))
+            .andExpect(status().isForbidden());
+
+        // Admin views User Management, inspects details, approves both, then deactivates/reactivates
+        String adminToken = loginAndGetToken("ADM001", "Admin@123", "ADMIN");
+        MvcResult usersRes = mockMvc.perform(get("/api/admin/users").header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.summary.pendingCount").value(2))
+            .andReturn();
+        JsonNode usersJson = objectMapper.readTree(usersRes.getResponse().getContentAsString()).get("users");
+        long stu099Pk = -1;
+        long tch099Pk = -1;
+        for (JsonNode u : usersJson) {
+            if ("STU099".equals(u.get("userId").asText())) stu099Pk = u.get("id").asLong();
+            if ("TCH099".equals(u.get("userId").asText())) tch099Pk = u.get("id").asLong();
+        }
+        assertThat(stu099Pk).isPositive();
+        assertThat(tch099Pk).isPositive();
+
+        mockMvc.perform(get("/api/admin/users/" + stu099Pk).header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("PENDING"))
+            .andExpect(jsonPath("$.rollNumber").value("CS2024-099"));
+
+        // Approve both users
+        mockMvc.perform(put("/api/admin/users/" + stu099Pk + "/approve").header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("APPROVED"));
+        mockMvc.perform(put("/api/admin/users/" + tch099Pk + "/approve").header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("APPROVED"));
+
+        // Now both approved users can log in and access their dashboards
+        String stu099Token = loginAndGetToken("STU099", "Pass@123", "STUDENT");
+        String tch099Token = loginAndGetToken("TCH099", "Teach@123", "TEACHER");
+        mockMvc.perform(get("/api/student/dashboard").header("Authorization", "Bearer " + stu099Token)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/teacher/dashboard").header("Authorization", "Bearer " + tch099Token)).andExpect(status().isOk());
+
+        // Deactivate STU099 -> login & existing JWT access blocked
+        mockMvc.perform(put("/api/admin/users/" + stu099Pk + "/deactivate").header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("DEACTIVATED"));
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("userId", "STU099", "password", "Pass@123", "role", "STUDENT"))))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/student/dashboard").header("Authorization", "Bearer " + stu099Token))
+            .andExpect(status().isUnauthorized());
+
+        // Reactivate STU099 -> login restored; Reject TCH099 -> login blocked
+        mockMvc.perform(put("/api/admin/users/" + stu099Pk + "/activate").header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("APPROVED"));
+        loginAndGetToken("STU099", "Pass@123", "STUDENT");
+
+        mockMvc.perform(put("/api/admin/users/" + tch099Pk + "/reject").header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("REJECTED"));
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("userId", "TCH099", "password", "Teach@123", "role", "TEACHER"))))
+            .andExpect(status().isForbidden());
     }
 
     @Test

@@ -29,6 +29,10 @@
         <button type="button" class="sidebar-nav-link active--admin" data-section="overviewSection">
           <i class="bi bi-grid-1x2"></i> Dashboard
         </button>
+        <button type="button" class="sidebar-nav-link d-flex align-items-center justify-content-between" data-section="usersSection">
+          <span><i class="bi bi-person-check"></i> User Management</span>
+          <span class="badge rounded-pill d-none" id="sidebarPendingBadge" style="background-color:#fef3c7;color:#b45309;font-size:0.7rem;">0</span>
+        </button>
         <button type="button" class="sidebar-nav-link" data-section="studentsSection">
           <i class="bi bi-people"></i> Manage Students
         </button>
@@ -74,6 +78,7 @@
       <div class="offcanvas-body d-flex flex-column">
         <nav class="flex-grow-1">
           <button type="button" class="sidebar-nav-link active--admin" data-section="overviewSection"><i class="bi bi-grid-1x2"></i> Dashboard</button>
+          <button type="button" class="sidebar-nav-link" data-section="usersSection"><i class="bi bi-person-check"></i> User Management</button>
           <button type="button" class="sidebar-nav-link" data-section="studentsSection"><i class="bi bi-people"></i> Manage Students</button>
           <button type="button" class="sidebar-nav-link" data-section="teachersSection"><i class="bi bi-person-video3"></i> Manage Teachers</button>
           <button type="button" class="sidebar-nav-link" data-section="departmentSection"><i class="bi bi-building"></i> Departments</button>
@@ -231,6 +236,98 @@
                 <div class="row g-3 mb-3" id="overviewFeedbackSummaryGrid"></div>
                 <div style="height: 210px;"><canvas id="overviewSummaryChart"></canvas></div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 1B. USER MANAGEMENT (Registration Approvals, Activation & Details) -->
+        <section id="usersSection" class="dashboard-section d-none">
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="text-muted small fw-semibold">Registered Students</div>
+                    <div class="display-6 fw-bold text-dark mt-1" id="umStudentCount">0</div>
+                  </div>
+                  <div class="stat-icon" style="background-color: #ccfbf1; color: #0f766e;"><i class="bi bi-mortarboard"></i></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="text-muted small fw-semibold">Registered Teachers</div>
+                    <div class="display-6 fw-bold text-dark mt-1" id="umTeacherCount">0</div>
+                  </div>
+                  <div class="stat-icon" style="background-color: #e0f2fe; color: #0369a1;"><i class="bi bi-person-video3"></i></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="text-muted small fw-semibold">Pending Approvals</div>
+                    <div class="display-6 fw-bold mt-1" style="color: #b45309;" id="umPendingCount">0</div>
+                  </div>
+                  <div class="stat-icon" style="background-color: #fef3c7; color: #b45309;"><i class="bi bi-hourglass-split"></i></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="text-muted small fw-semibold">Active Accounts</div>
+                    <div class="display-6 fw-bold mt-1" style="color: #0f766e;" id="umApprovedCount">0</div>
+                  </div>
+                  <div class="stat-icon" style="background-color: #dcfce7; color: #15803d;"><i class="bi bi-shield-check"></i></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="surface-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h2 class="h5 fw-bold text-dark mb-0">User Management &amp; Registration Approvals</h2>
+                <small class="text-muted">Review registered students and teachers, inspect registration details, approve/reject requests, or activate/deactivate accounts.</small>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <input type="search" id="userMgmtSearch" class="form-control form-control-sm" style="width: 220px;" placeholder="Search name, ID, email..." />
+                <select id="userMgmtRoleFilter" class="form-select form-select-sm" style="width: 150px;">
+                  <option value="ALL">All Roles</option>
+                  <option value="STUDENT">Student</option>
+                  <option value="TEACHER">Teacher</option>
+                </select>
+                <select id="userMgmtStatusFilter" class="form-select form-select-sm" style="width: 160px;">
+                  <option value="ALL">All Statuses</option>
+                  <option value="PENDING">Pending</option>
+                  <option value="APPROVED">Approved (Active)</option>
+                  <option value="REJECTED">Rejected</option>
+                  <option value="DEACTIVATED">Deactivated</option>
+                </select>
+                <button type="button" id="userMgmtResetBtn" class="btn btn-soft-back btn-sm">Reset</button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-light-portal align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>User ID &amp; Role</th>
+                    <th>Email</th>
+                    <th>Department</th>
+                    <th>Registration Date</th>
+                    <th>Account Status</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="userManagementTableBody"></tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -702,6 +799,28 @@
           </div>
         </section>
       </main>
+    </div>
+  </div>
+
+  <!-- User Registration Details Modal -->
+  <div class="modal fade" id="userDetailsModal" tabindex="-1" aria-labelledby="userDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content rounded-4 border-0 shadow">
+        <div class="modal-header border-bottom pb-3" style="background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%);">
+          <div>
+            <h5 class="modal-title fw-bold text-dark mb-0" id="userDetailsModalLabel">Registration Details</h5>
+            <small class="text-muted" id="userDetailsSubtitle">Inspect account metadata and manage status</small>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="row g-3" id="userDetailsBodyGrid"></div>
+        </div>
+        <div class="modal-footer border-top pt-3 d-flex justify-content-between">
+          <div class="d-flex flex-wrap gap-2" id="userDetailsActionGroup"></div>
+          <button type="button" class="btn btn-soft-back btn-sm" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
     </div>
   </div>
 

@@ -1,5 +1,6 @@
 package com.studentfeedback.config;
 
+import com.studentfeedback.entity.AccountStatus;
 import com.studentfeedback.entity.User;
 import com.studentfeedback.repository.UserRepository;
 import jakarta.servlet.FilterChain;
@@ -38,7 +39,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             JwtService.JwtClaims claims = jwtService.parseAndValidate(token);
             if (claims != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 User user = userRepository.findByUserIdIgnoreCase(claims.userId()).orElse(null);
-                if (user != null && user.isActive() && user.getRole() == claims.role()) {
+                if (user != null && user.isActive() && user.getStatus() == AccountStatus.APPROVED && user.getRole() == claims.role()) {
                     var authority = new SimpleGrantedAuthority("ROLE_" + user.getRole().name());
                     var authentication = new UsernamePasswordAuthenticationToken(
                         user.getUserId(),

@@ -144,11 +144,15 @@ public class AdminService {
             ? 0.0
             : round2(feedbacks.stream().mapToInt(Feedback::getOverallRating).average().orElse(0.0));
 
+        Map<String, Object> usersManagement = getUsersManagement();
+
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("totalStudents", students.size());
         res.put("totalTeachers", teachers.size());
         res.put("totalSubjects", subjects.size());
         res.put("totalFeedback", feedbacks.size());
+        res.put("pendingApprovalsCount", ((Map<?, ?>) usersManagement.get("summary")).get("pendingCount"));
+        res.put("usersManagement", usersManagement);
         res.put("overallAverageRating", overallAverageRating);
         res.put("satisfactionPercentage", satisfactionPct);
         res.put("studentParticipationPercentage", participationPct);
@@ -203,6 +207,7 @@ public class AdminService {
         user.setPasswordHash(passwordEncoder.encode(req.password().trim()));
         user.setRole(Role.TEACHER);
         user.setActive(true);
+        user.setStatus(AccountStatus.APPROVED);
         user = userRepository.save(user);
 
         Teacher t = new Teacher();
@@ -287,6 +292,7 @@ public class AdminService {
         user.setPasswordHash(passwordEncoder.encode(req.password().trim()));
         user.setRole(Role.STUDENT);
         user.setActive(true);
+        user.setStatus(AccountStatus.APPROVED);
         user = userRepository.save(user);
 
         Student s = new Student();
@@ -473,6 +479,112 @@ public class AdminService {
         return Map.of("message", "Password updated successfully.");
     }
 
+    @Transactional(readOnly = true)
+    public Map<String, Object> getUsersManagement() {
+        List<Student> students = studentRepository.findAll();
+        List<Teacher> teachers = teacherRepository.findAll();
+
+        List<Map<String, Object>> users = new ArrayList<>();
+        for (Student s : students) {
+            users.add(toManagedStudentUserDto(s));
+        }
+        for (Teacher t : teachers) {
+            users.add(toManagedTeacherUserDto(t));
+        }
+        users.sort(Comparator.comparing((Map<String, Object> m) -> String.valueOf(m.get("registeredAt"))).reversed());
+
+        long pendingCount = users.stream().filter(u -> "PENDING".equals(u.get("status"))).count();
+        long approvedCount = users.stream().filter(u -> "APPROVED".equals(u.get("status"))).count();
+        long rejectedCount = users.stream().filter(u -> "REJECTED".equals(u.get("status"))).count();
+        long deactivatedCount = users.stream().filter(u -> "DEACTIVATED".equals(u.get("status"))).count();
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("studentCount", students.size());
+        summary.put("teacherCount", teachers.size());
+        summary.put("pendingCount", pendingCount);
+        summary.put("approvedCount", approvedCount);
+        summary.put("rejectedCount", rejectedCount);
+        summary.put("deactivatedCount", deactivatedCount);
+        summary.put("totalCount", users.size());
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("summary", summary);
+        result.put("users", users);
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getUserDetails(Long userPk) {
+        User u = userRepository.findById(userPk)
+            .orElseThrow(() -> new ResourceNotFoundException("User account not found."));
+        if (u.getRole() == Role.STUDENT) {
+            Student s = studentRepository.findByUserUserIdIgnoreCase(u.getUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found."));
+            return toManagedStudentUserDto(s);
+        }
+        if (u.getRole() == Role.TEACHER) {
+            Teacher t = teacherRepository.findByUserUserIdIgnoreCase(u.getUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("Teacher profile not found."));
+            return toManagedTeacherUserDto(t);
+        }
+        throw new BadRequestException("Administrator accounts are managed in Settings.");
+    }
+
+    @Transactional
+    public Map<String, Object> updateUserStatus(Long userPk, AccountStatus targetStatus) {
+        User u = userRepository.findById(userPk)
+            .orElseThrow(() -> new ResourceNotFoundException("User account not found."));
+        if (u.getRole() == Role.ADMIN) {
+            throw new BadRequestException("Administrator account status cannot be modified via User Management.");
+        }
+        u.setStatus(targetStatus);
+        u.setActive(targetStatus == AccountStatus.APPROVED);
+        userRepository.save(u);
+        return getUserDetails(u.getId());
+    }
+
+    private Map<String, Object> toManagedStudentUserDto(Student s) {
+        User u = s.getUser();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", u.getId());
+        m.put("profileId", s.getId());
+        m.put("userId", u.getUserId());
+        m.put("fullName", u.getFullName());
+        m.put("email", u.getEmail());
+        m.put("role", u.getRole().name());
+        m.put("status", u.getStatus().name());
+        m.put("active", u.isActive());
+        m.put("departmentId", s.getDepartment().getId());
+        m.put("departmentName", s.getDepartment().getName());
+        m.put("semester", s.getSemester());
+        m.put("rollNumber", s.getRollNumber());
+        m.put("phoneNumber", s.getPhoneNumber());
+        m.put("designation", null);
+        m.put("registeredAt", u.getCreatedAt().toString());
+        return m;
+    }
+
+    private Map<String, Object> toManagedTeacherUserDto(Teacher t) {
+        User u = t.getUser();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", u.getId());
+        m.put("profileId", t.getId());
+        m.put("userId", u.getUserId());
+        m.put("fullName", u.getFullName());
+        m.put("email", u.getEmail());
+        m.put("role", u.getRole().name());
+        m.put("status", u.getStatus().name());
+        m.put("active", u.isActive());
+        m.put("departmentId", t.getDepartment().getId());
+        m.put("departmentName", t.getDepartment().getName());
+        m.put("semester", null);
+        m.put("rollNumber", null);
+        m.put("phoneNumber", t.getPhoneNumber());
+        m.put("designation", t.getDesignation());
+        m.put("registeredAt", u.getCreatedAt().toString());
+        return m;
+    }
+
     private double round2(double val) {
         return Math.round(val * 100.0) / 100.0;
     }
@@ -497,6 +609,8 @@ public class AdminService {
         m.put("designation", t.getDesignation());
         m.put("specialization", t.getSpecialization());
         m.put("phoneNumber", t.getPhoneNumber());
+        m.put("status", t.getUser().getStatus().name());
+        m.put("active", t.getUser().isActive());
         return m;
     }
 
@@ -511,6 +625,8 @@ public class AdminService {
         m.put("semester", s.getSemester());
         m.put("rollNumber", s.getRollNumber());
         m.put("phoneNumber", s.getPhoneNumber());
+        m.put("status", s.getUser().getStatus().name());
+        m.put("active", s.getUser().isActive());
         return m;
     }
 

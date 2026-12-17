@@ -139,6 +139,7 @@ public class DataInitializer implements CommandLineRunner {
                 u.setPasswordHash(passwordEncoder.encode(rawPassword));
                 u.setRole(role);
                 u.setActive(true);
+                u.setStatus(AccountStatus.APPROVED);
                 return userRepository.save(u);
             });
     }

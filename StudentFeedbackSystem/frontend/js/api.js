@@ -14,6 +14,8 @@
     auth: {
       login: function (payload) { return req("/auth/login", "POST", payload); },
       register: function (payload) { return req("/auth/register", "POST", payload); },
+      registerStudent: function (payload) { return req("/auth/register/student", "POST", payload); },
+      registerTeacher: function (payload) { return req("/auth/register/teacher", "POST", payload); },
     },
     student: {
       getDashboard: function () { return req("/student/dashboard", "GET"); },
@@ -26,6 +28,12 @@
     admin: {
       getDashboard: function () { return req("/admin/dashboard", "GET"); },
       changePassword: function (payload) { return req("/admin/change-password", "POST", payload); },
+      listUsers: function () { return req("/admin/users", "GET"); },
+      getUserDetails: function (id) { return req("/admin/users/" + id, "GET"); },
+      approveUser: function (id) { return req("/admin/users/" + id + "/approve", "PUT"); },
+      rejectUser: function (id) { return req("/admin/users/" + id + "/reject", "PUT"); },
+      activateUser: function (id) { return req("/admin/users/" + id + "/activate", "PUT"); },
+      deactivateUser: function (id) { return req("/admin/users/" + id + "/deactivate", "PUT"); },
     },
     students: {
       list: function () { return req("/students", "GET"); },
