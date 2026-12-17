@@ -515,9 +515,116 @@ class StudentFeedbackIntegrationTest {
 
         mockMvc.perform(delete("/api/assignments/" + assignId).header("Authorization", "Bearer " + adminToken))
             .andExpect(status().isNoContent());
-        mockMvc.perform(delete("/api/subjects/" + subId).header("Authorization", "Bearer " + adminToken))
-            .andExpect(status().isNoContent());
         mockMvc.perform(delete("/api/teachers/" + tchId).header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isNoContent());
+
+        // Soft-deleted accounts cannot log in or be retrieved as active
+        mockMvc.perform(get("/api/students/" + stuId).header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/teachers/" + tchId).header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("userId", "STU777", "password", "Student@123", "role", "STUDENT"))))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("userId", "TCH777", "password", "Teacher@123", "role", "TEACHER"))))
+            .andExpect(status().isForbidden());
+
+        // Soft deletion preserves submitted feedback and updates active counts accurately
+        MvcResult stu778 = mockMvc.perform(post("/api/students")
+                .header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "userId", "STU778",
+                    "fullName", "Preserve Feedback Student",
+                    "email", "stu778@university.edu",
+                    "password", "Student@123",
+                    "departmentId", deptId,
+                    "semester", 5,
+                    "rollNumber", "CS2024-778",
+                    "phoneNumber", "+1-555-7780"
+                ))))
+            .andExpect(status().isCreated()).andReturn();
+        long stu778Id = objectMapper.readTree(stu778.getResponse().getContentAsString()).get("id").asLong();
+
+        MvcResult tch778 = mockMvc.perform(post("/api/teachers")
+                .header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "userId", "TCH778",
+                    "fullName", "Preserve Feedback Teacher",
+                    "email", "tch778@university.edu",
+                    "password", "Teacher@123",
+                    "departmentId", deptId,
+                    "designation", "Assistant Professor",
+                    "specialization", "DevOps",
+                    "phoneNumber", "+1-555-7781"
+                ))))
+            .andExpect(status().isCreated()).andReturn();
+        long tch778Id = objectMapper.readTree(tch778.getResponse().getContentAsString()).get("id").asLong();
+
+        // Admin edits STU778 & TCH778
+        mockMvc.perform(put("/api/students/" + stu778Id)
+                .header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "userId", "STU778",
+                    "fullName", "Edited Feedback Student",
+                    "email", "stu778@university.edu",
+                    "departmentId", deptId,
+                    "semester", 5,
+                    "rollNumber", "CS2024-778",
+                    "phoneNumber", "+1-555-7789"
+                ))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.fullName").value("Edited Feedback Student"));
+
+        mockMvc.perform(post("/api/assignments")
+                .header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "teacherId", tch778Id,
+                    "subjectId", subId,
+                    "evaluationCycle", "FALL-2026"
+                ))))
+            .andExpect(status().isCreated());
+
+        String stu778Token = loginAndGetToken("STU778", "Student@123", "STUDENT");
+        mockMvc.perform(post("/api/feedback")
+                .header("Authorization", "Bearer " + stu778Token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "subjectId", subId,
+                    "teacherId", tch778Id,
+                    "teachingQualityRating", 5,
+                    "communicationRating", 5,
+                    "subjectKnowledgeRating", 5,
+                    "interactionRating", 4,
+                    "overallRating", 5,
+                    "comments", "Historical feedback preserved across soft deletion.",
+                    "anonymous", true
+                ))))
+            .andExpect(status().isCreated());
+
+        long feedbackBeforeSoftDel = feedbackRepository.count();
+
+        // Delete STU778 & TCH778 via Admin endpoints -> feedback MUST stay intact!
+        mockMvc.perform(delete("/api/students/" + stu778Id).header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/teachers/" + tch778Id).header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isNoContent());
+
+        assertThat(feedbackRepository.count()).isEqualTo(feedbackBeforeSoftDel);
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("userId", "STU778", "password", "Student@123", "role", "STUDENT"))))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/student/dashboard").header("Authorization", "Bearer " + stu778Token))
+            .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(delete("/api/subjects/" + subId).header("Authorization", "Bearer " + adminToken))
             .andExpect(status().isNoContent());
     }
 

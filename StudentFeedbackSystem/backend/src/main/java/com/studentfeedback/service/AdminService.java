@@ -58,10 +58,16 @@ public class AdminService {
     @Transactional(readOnly = true)
     public Map<String, Object> getDashboard() {
         List<Department> departments = departmentRepository.findAll();
-        List<Teacher> teachers = teacherRepository.findAll();
-        List<Student> students = studentRepository.findAll();
+        List<Teacher> teachers = teacherRepository.findAll().stream()
+            .filter(t -> t.getUser().getStatus() != AccountStatus.DELETED)
+            .toList();
+        List<Student> students = studentRepository.findAll().stream()
+            .filter(s -> s.getUser().getStatus() != AccountStatus.DELETED)
+            .toList();
         List<Subject> subjects = subjectRepository.findAll();
-        List<SubjectAssignment> assignments = assignmentRepository.findAll();
+        List<SubjectAssignment> assignments = assignmentRepository.findAll().stream()
+            .filter(a -> a.getTeacher().getUser().getStatus() != AccountStatus.DELETED)
+            .toList();
         List<Feedback> feedbacks = feedbackRepository.findAll();
 
         Map<String, Long> dist = new LinkedHashMap<>();
@@ -83,8 +89,8 @@ public class AdminService {
             rep.put("departmentId", d.getId());
             rep.put("departmentCode", d.getCode());
             rep.put("departmentName", d.getName());
-            rep.put("studentCount", studentRepository.countByDepartmentId(d.getId()));
-            rep.put("teacherCount", teacherRepository.countByDepartmentId(d.getId()));
+            rep.put("studentCount", students.stream().filter(s -> Objects.equals(s.getDepartment().getId(), d.getId())).count());
+            rep.put("teacherCount", teachers.stream().filter(t -> Objects.equals(t.getDepartment().getId(), d.getId())).count());
             rep.put("subjectCount", subjectRepository.countByDepartmentId(d.getId()));
             rep.put("feedbackCount", deptFeedbacks.size());
             rep.put("averageRating", avg);
@@ -176,13 +182,20 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listTeachers() {
-        return teacherRepository.findAll().stream().map(this::toTeacherDto).toList();
+        return teacherRepository.findAll().stream()
+            .filter(t -> t.getUser().getStatus() != AccountStatus.DELETED)
+            .map(this::toTeacherDto)
+            .toList();
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> getTeacher(Long id) {
-        return toTeacherDto(teacherRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Teacher not found.")));
+        Teacher t = teacherRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Teacher not found."));
+        if (t.getUser().getStatus() == AccountStatus.DELETED) {
+            throw new ResourceNotFoundException("Teacher not found.");
+        }
+        return toTeacherDto(t);
     }
 
     @Transactional
@@ -223,10 +236,17 @@ public class AdminService {
     public Map<String, Object> updateTeacher(Long id, TeacherUpsertRequest req) {
         Teacher t = teacherRepository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Teacher not found."));
-        Department dept = findDepartment(req.departmentId());
         User u = t.getUser();
+        if (u.getStatus() == AccountStatus.DELETED) {
+            throw new ResourceNotFoundException("Teacher not found.");
+        }
+        Department dept = findDepartment(req.departmentId());
+        String newEmail = req.email().trim().toLowerCase();
+        if (!u.getEmail().equalsIgnoreCase(newEmail) && userRepository.existsByEmailIgnoreCase(newEmail)) {
+            throw new ConflictException("Email already exists: " + newEmail);
+        }
         u.setFullName(req.fullName().trim());
-        u.setEmail(req.email().trim().toLowerCase());
+        u.setEmail(newEmail);
         if (req.password() != null && !req.password().isBlank()) {
             if (req.password().trim().length() < 6) {
                 throw new BadRequestException("Password must be at least 6 characters.");
@@ -248,22 +268,33 @@ public class AdminService {
     public void deleteTeacher(Long id) {
         Teacher t = teacherRepository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Teacher not found."));
-        feedbackRepository.deleteByTeacherId(t.getId());
-        assignmentRepository.findByTeacherId(t.getId()).forEach(assignmentRepository::delete);
         User u = t.getUser();
-        teacherRepository.delete(t);
-        userRepository.delete(u);
+        if (u.getStatus() == AccountStatus.DELETED) {
+            throw new ResourceNotFoundException("Teacher not found.");
+        }
+        // Remove upcoming subject assignments while preserving all historical feedback records intact
+        assignmentRepository.findByTeacherId(t.getId()).forEach(assignmentRepository::delete);
+        u.setStatus(AccountStatus.DELETED);
+        u.setActive(false);
+        userRepository.save(u);
     }
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listStudents() {
-        return studentRepository.findAll().stream().map(this::toStudentDto).toList();
+        return studentRepository.findAll().stream()
+            .filter(s -> s.getUser().getStatus() != AccountStatus.DELETED)
+            .map(this::toStudentDto)
+            .toList();
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> getStudent(Long id) {
-        return toStudentDto(studentRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Student not found.")));
+        Student s = studentRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Student not found."));
+        if (s.getUser().getStatus() == AccountStatus.DELETED) {
+            throw new ResourceNotFoundException("Student not found.");
+        }
+        return toStudentDto(s);
     }
 
     @Transactional
@@ -308,10 +339,21 @@ public class AdminService {
     public Map<String, Object> updateStudent(Long id, StudentUpsertRequest req) {
         Student s = studentRepository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Student not found."));
-        Department dept = findDepartment(req.departmentId());
         User u = s.getUser();
+        if (u.getStatus() == AccountStatus.DELETED) {
+            throw new ResourceNotFoundException("Student not found.");
+        }
+        Department dept = findDepartment(req.departmentId());
+        String newEmail = req.email().trim().toLowerCase();
+        if (!u.getEmail().equalsIgnoreCase(newEmail) && userRepository.existsByEmailIgnoreCase(newEmail)) {
+            throw new ConflictException("Email already exists: " + newEmail);
+        }
+        String newRoll = req.rollNumber().trim().toUpperCase();
+        if (!s.getRollNumber().equalsIgnoreCase(newRoll) && studentRepository.existsByRollNumberIgnoreCase(newRoll)) {
+            throw new ConflictException("Roll number already exists: " + newRoll);
+        }
         u.setFullName(req.fullName().trim());
-        u.setEmail(req.email().trim().toLowerCase());
+        u.setEmail(newEmail);
         if (req.password() != null && !req.password().isBlank()) {
             if (req.password().trim().length() < 6) {
                 throw new BadRequestException("Password must be at least 6 characters.");
@@ -322,7 +364,7 @@ public class AdminService {
 
         s.setDepartment(dept);
         s.setSemester(req.semester());
-        s.setRollNumber(req.rollNumber().trim().toUpperCase());
+        s.setRollNumber(newRoll);
         if (req.phoneNumber() != null) {
             s.setPhoneNumber(req.phoneNumber().trim());
         }
@@ -333,10 +375,14 @@ public class AdminService {
     public void deleteStudent(Long id) {
         Student s = studentRepository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Student not found."));
-        feedbackRepository.deleteByStudentId(s.getId());
         User u = s.getUser();
-        studentRepository.delete(s);
-        userRepository.delete(u);
+        if (u.getStatus() == AccountStatus.DELETED) {
+            throw new ResourceNotFoundException("Student not found.");
+        }
+        // Soft-delete account so login is permanently blocked while historical feedback remains intact
+        u.setStatus(AccountStatus.DELETED);
+        u.setActive(false);
+        userRepository.save(u);
     }
 
     @Transactional(readOnly = true)
@@ -481,8 +527,12 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> getUsersManagement() {
-        List<Student> students = studentRepository.findAll();
-        List<Teacher> teachers = teacherRepository.findAll();
+        List<Student> students = studentRepository.findAll().stream()
+            .filter(s -> s.getUser().getStatus() != AccountStatus.DELETED)
+            .toList();
+        List<Teacher> teachers = teacherRepository.findAll().stream()
+            .filter(t -> t.getUser().getStatus() != AccountStatus.DELETED)
+            .toList();
 
         List<Map<String, Object>> users = new ArrayList<>();
         for (Student s : students) {
@@ -517,6 +567,9 @@ public class AdminService {
     public Map<String, Object> getUserDetails(Long userPk) {
         User u = userRepository.findById(userPk)
             .orElseThrow(() -> new ResourceNotFoundException("User account not found."));
+        if (u.getStatus() == AccountStatus.DELETED) {
+            throw new ResourceNotFoundException("User account not found.");
+        }
         if (u.getRole() == Role.STUDENT) {
             Student s = studentRepository.findByUserUserIdIgnoreCase(u.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("Student profile not found."));
@@ -536,6 +589,9 @@ public class AdminService {
             .orElseThrow(() -> new ResourceNotFoundException("User account not found."));
         if (u.getRole() == Role.ADMIN) {
             throw new BadRequestException("Administrator account status cannot be modified via User Management.");
+        }
+        if (u.getStatus() == AccountStatus.DELETED) {
+            throw new ResourceNotFoundException("Deleted user account cannot be modified.");
         }
         u.setStatus(targetStatus);
         u.setActive(targetStatus == AccountStatus.APPROVED);
@@ -601,6 +657,7 @@ public class AdminService {
     private Map<String, Object> toTeacherDto(Teacher t) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", t.getId());
+        m.put("userPk", t.getUser().getId());
         m.put("userId", t.getUser().getUserId());
         m.put("fullName", t.getUser().getFullName());
         m.put("email", t.getUser().getEmail());
@@ -611,12 +668,14 @@ public class AdminService {
         m.put("phoneNumber", t.getPhoneNumber());
         m.put("status", t.getUser().getStatus().name());
         m.put("active", t.getUser().isActive());
+        m.put("registeredAt", t.getUser().getCreatedAt().toString());
         return m;
     }
 
     private Map<String, Object> toStudentDto(Student s) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", s.getId());
+        m.put("userPk", s.getUser().getId());
         m.put("userId", s.getUser().getUserId());
         m.put("fullName", s.getUser().getFullName());
         m.put("email", s.getUser().getEmail());
@@ -627,6 +686,7 @@ public class AdminService {
         m.put("phoneNumber", s.getPhoneNumber());
         m.put("status", s.getUser().getStatus().name());
         m.put("active", s.getUser().isActive());
+        m.put("registeredAt", s.getUser().getCreatedAt().toString());
         return m;
     }
 

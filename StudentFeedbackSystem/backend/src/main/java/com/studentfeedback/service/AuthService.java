@@ -62,6 +62,11 @@ public class AuthService {
             }
         }
 
+        if (user.getStatus() == AccountStatus.DELETED) {
+            throw new AccessDeniedException(
+                "Your account has been deleted. Please contact the administrator."
+            );
+        }
         if (user.getStatus() == AccountStatus.PENDING) {
             throw new AccessDeniedException(
                 "Your account is pending administrator approval. Please wait for Admin approval before logging in."

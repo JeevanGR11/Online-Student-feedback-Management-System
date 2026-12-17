@@ -4,5 +4,6 @@ public enum AccountStatus {
     PENDING,
     APPROVED,
     REJECTED,
-    DEACTIVATED
+    DEACTIVATED,
+    DELETED
 }

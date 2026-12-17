@@ -359,10 +359,24 @@
       });
     }
 
+    function renderStatusQuickActions(userPk, status) {
+      if (status === "PENDING") {
+        return (
+          '<button type="button" class="btn btn-sm btn-outline-success me-1 js-row-status-action" data-user-pk="' + userPk + '" data-action="approve">Approve</button>' +
+          '<button type="button" class="btn btn-sm btn-outline-danger me-1 js-row-status-action" data-user-pk="' + userPk + '" data-action="reject">Reject</button>'
+        );
+      }
+      if (status === "APPROVED") {
+        return '<button type="button" class="btn btn-sm btn-outline-warning me-1 js-row-status-action" data-user-pk="' + userPk + '" data-action="deactivate">Deactivate</button>';
+      }
+      return '<button type="button" class="btn btn-sm btn-outline-success me-1 js-row-status-action" data-user-pk="' + userPk + '" data-action="activate">Activate</button>';
+    }
+
     function renderStudentsTable() {
       const q = (document.getElementById("studentSearchInput").value || "").trim().toLowerCase();
       const dept = document.getElementById("studentFilterDept").value;
       const sem = document.getElementById("studentFilterSem").value;
+      const statusFilter = document.getElementById("studentFilterStatus").value;
 
       const filtered = state.students.filter(function (s) {
         const matchQ = !q || [s.userId, s.fullName, s.email, s.rollNumber, s.phoneNumber].some(function (v) {
@@ -370,7 +384,8 @@
         });
         const matchD = dept === "ALL" || s.departmentName === dept;
         const matchS = sem === "ALL" || String(s.semester) === sem;
-        return matchQ && matchD && matchS;
+        const matchSt = statusFilter === "ALL" || s.status === statusFilter;
+        return matchQ && matchD && matchS && matchSt;
       });
 
       document.getElementById("studentsTableBody").innerHTML = filtered.length
@@ -384,27 +399,32 @@
                 '<td class="small">' + escapeHtml(s.phoneNumber || "-") + "</td>" +
                 "<td>" + escapeHtml(s.departmentName) + "</td>" +
                 "<td>Sem " + escapeHtml(s.semester) + "</td>" +
-                '<td class="text-end">' +
+                "<td>" + formatStatusBadge(s.status) + "</td>" +
+                '<td class="text-end text-nowrap">' +
+                '<button type="button" class="btn btn-sm btn-soft-back me-1 js-view-user-details" data-user-pk="' + s.userPk + '" title="View Complete Details"><i class="bi bi-eye"></i></button>' +
+                renderStatusQuickActions(s.userPk, s.status) +
                 '<button type="button" class="btn btn-sm btn-soft-back me-1 js-edit-student" data-id="' + s.id + '">Edit</button>' +
                 '<button type="button" class="btn btn-sm btn-outline-danger js-del-student" data-id="' + s.id + '" data-label="' + escapeHtml(s.fullName) + '">Delete</button>' +
                 "</td></tr>"
               );
             })
             .join("")
-        : '<tr><td colspan="7" class="text-center text-muted py-4">No students match the current search or filter.</td></tr>';
+        : '<tr><td colspan="8" class="text-center text-muted py-4">No students match the current search or filter.</td></tr>';
       bindStudentRowButtons();
     }
 
     function renderTeachersTable() {
       const q = (document.getElementById("teacherSearchInput").value || "").trim().toLowerCase();
       const dept = document.getElementById("teacherFilterDept").value;
+      const statusFilter = document.getElementById("teacherFilterStatus").value;
 
       const filtered = state.teachers.filter(function (t) {
         const matchQ = !q || [t.userId, t.fullName, t.email, t.designation, t.phoneNumber].some(function (v) {
           return String(v || "").toLowerCase().includes(q);
         });
         const matchD = dept === "ALL" || t.departmentName === dept;
-        return matchQ && matchD;
+        const matchSt = statusFilter === "ALL" || t.status === statusFilter;
+        return matchQ && matchD && matchSt;
       });
 
       document.getElementById("teachersTableBody").innerHTML = filtered.length
@@ -418,14 +438,17 @@
                 '<td class="small">' + escapeHtml(t.phoneNumber || "-") + "</td>" +
                 "<td>" + escapeHtml(t.departmentName) + "</td>" +
                 "<td>" + escapeHtml(t.designation) + "</td>" +
-                '<td class="text-end">' +
+                "<td>" + formatStatusBadge(t.status) + "</td>" +
+                '<td class="text-end text-nowrap">' +
+                '<button type="button" class="btn btn-sm btn-soft-back me-1 js-view-user-details" data-user-pk="' + t.userPk + '" title="View Complete Details"><i class="bi bi-eye"></i></button>' +
+                renderStatusQuickActions(t.userPk, t.status) +
                 '<button type="button" class="btn btn-sm btn-soft-back me-1 js-edit-teacher" data-id="' + t.id + '">Edit</button>' +
                 '<button type="button" class="btn btn-sm btn-outline-danger js-del-teacher" data-id="' + t.id + '" data-label="' + escapeHtml(t.fullName) + '">Delete</button>' +
                 "</td></tr>"
               );
             })
             .join("")
-        : '<tr><td colspan="7" class="text-center text-muted py-4">No teachers match the current search or filter.</td></tr>';
+        : '<tr><td colspan="8" class="text-center text-muted py-4">No teachers match the current search or filter.</td></tr>';
       bindTeacherRowButtons();
     }
 
@@ -770,11 +793,11 @@
     }
 
     // Search & filter listeners
-    ["studentSearchInput", "studentFilterDept", "studentFilterSem"].forEach(function (id) {
+    ["studentSearchInput", "studentFilterDept", "studentFilterSem", "studentFilterStatus"].forEach(function (id) {
       document.getElementById(id).addEventListener("input", renderStudentsTable);
       document.getElementById(id).addEventListener("change", renderStudentsTable);
     });
-    ["teacherSearchInput", "teacherFilterDept"].forEach(function (id) {
+    ["teacherSearchInput", "teacherFilterDept", "teacherFilterStatus"].forEach(function (id) {
       document.getElementById(id).addEventListener("input", renderTeachersTable);
       document.getElementById(id).addEventListener("change", renderTeachersTable);
     });
@@ -813,11 +836,18 @@
         });
       });
 
+      document.querySelectorAll("#studentsTableBody .js-view-user-details").forEach(function (btn) {
+        btn.addEventListener("click", function () { openUserDetailsModal(btn.dataset.userPk); });
+      });
+      document.querySelectorAll("#studentsTableBody .js-row-status-action").forEach(function (btn) {
+        btn.addEventListener("click", function () { handleUserAction(btn.dataset.userPk, btn.dataset.action); });
+      });
+
       document.querySelectorAll(".js-del-student").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          confirmDelete("Delete student \"" + btn.dataset.label + "\" and their feedback records?", async function () {
+          confirmDelete("Delete student \"" + btn.dataset.label + "\"? The account will be soft-deleted (login blocked) while historical feedback remains preserved.", async function () {
             await window.SFMSApi.students.remove(btn.dataset.id);
-            showToast("Student deleted.", "success");
+            showToast("Student removed (historical feedback preserved).", "success");
             await loadAll();
           });
         });
@@ -844,11 +874,18 @@
         });
       });
 
+      document.querySelectorAll("#teachersTableBody .js-view-user-details").forEach(function (btn) {
+        btn.addEventListener("click", function () { openUserDetailsModal(btn.dataset.userPk); });
+      });
+      document.querySelectorAll("#teachersTableBody .js-row-status-action").forEach(function (btn) {
+        btn.addEventListener("click", function () { handleUserAction(btn.dataset.userPk, btn.dataset.action); });
+      });
+
       document.querySelectorAll(".js-del-teacher").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          confirmDelete("Delete teacher \"" + btn.dataset.label + "\" and their assignments?", async function () {
+          confirmDelete("Delete teacher \"" + btn.dataset.label + "\"? Upcoming assignments will be cleared while historical feedback remains preserved.", async function () {
             await window.SFMSApi.teachers.remove(btn.dataset.id);
-            showToast("Teacher deleted.", "success");
+            showToast("Teacher removed (historical feedback preserved).", "success");
             await loadAll();
           });
         });
