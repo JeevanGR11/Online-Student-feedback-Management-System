@@ -3,13 +3,13 @@
  */
 (function (window) {
   const isLocalFile = window.location.protocol === "file:";
-  const defaultPort = "8080";
   const currentPort = window.location.port;
+  const devStaticPorts = ["5500", "5501", "8000", "3000"];
 
-  // When served by Spring Boot on 8080, use same-origin /api.
+  // When served by Nginx (Docker port 80/443/custom) or Spring Boot (8080), use same-origin /api.
   // When opened via Live Server / Python static server / file://, target http://localhost:8080/api.
   const apiBaseUrl =
-    !isLocalFile && currentPort === defaultPort
+    !isLocalFile && !devStaticPorts.includes(currentPort)
       ? "/api"
       : "http://localhost:8080/api";
 

@@ -48,26 +48,33 @@ See [`StudentFeedbackSystem/documentation/ARCHITECTURE.md`](StudentFeedbackSyste
 ## Project Folder Structure
 ```text
 .
+├── .env.example
 ├── .gitignore
+├── DOCKER_GUIDE.md
 ├── GIT_GUIDE.md
 ├── JENKINS_CICD_GUIDE.md
 ├── Jenkinsfile
 ├── README.md
+├── docker-compose.yml
 └── StudentFeedbackSystem/
     ├── .gitignore
     ├── Jenkinsfile
     ├── README.md
     ├── frontend/
+    │   ├── Dockerfile
+    │   ├── nginx.conf
     │   ├── index.html
     │   ├── css/styles.css
     │   ├── js/                # config.js, api.js, ui.js, login.js, dashboards
     │   └── pages/             # Role login pages & role dashboards
     ├── backend/
+    │   ├── Dockerfile
     │   ├── pom.xml
     │   ├── README.md
     │   └── src/
     │       ├── main/java/com/studentfeedback/
     │       ├── main/resources/application.properties
+    │       ├── main/resources/application-docker.properties
     │       └── test/java/com/studentfeedback/
     ├── database/
     │   ├── schema.sql
@@ -117,8 +124,19 @@ mvn spring-boot:run
 On startup, `DataInitializer` safely seeds demo records once without duplicating rows across restarts.
 
 ## How to Run Frontend
-- **Integrated with Spring Boot (Recommended)**: Once the backend is running, open `http://localhost:8080/index.html`.
+- **Docker Compose + Nginx (Recommended for containers)**: Run `docker compose up -d` from the project root and open `http://localhost` (Nginx serves static assets on port `80` and reverse-proxies `/api/*` to `backend:8080`). See [`DOCKER_GUIDE.md`](DOCKER_GUIDE.md).
+- **Integrated with Spring Boot**: Once the backend is running locally, open `http://localhost:8080/index.html`.
 - **Standalone Static Server**: Serve `StudentFeedbackSystem/frontend` with VS Code Live Server or `python -m http.server 8000` (with backend running on port `8080` for API calls).
+
+## How to Run with Docker Compose
+```powershell
+Copy-Item .env.example .env
+# Edit .env and set DB_PASSWORD, MYSQL_ROOT_PASSWORD, and JWT_SECRET
+docker compose build
+docker compose up -d
+docker compose ps
+```
+See [`DOCKER_GUIDE.md`](DOCKER_GUIDE.md) for logs, persistence details, and teardown commands.
 
 ## Demo Login Instructions
 1. Open the Role Selection page (`index.html`).
@@ -140,4 +158,4 @@ On startup, `DataInitializer` safely seeds demo records once without duplicating
 ## Future Enhancements
 - Automated email reminders to students for pending evaluations before cycle deadlines.
 - Multi-cycle comparison charts and PDF export on the backend.
-- Full Jenkins automated build, test, and container deployment pipeline (see [`JENKINS_CICD_GUIDE.md`](JENKINS_CICD_GUIDE.md) and Phase 10 Docker integration).
+- Production cloud/VM deployment checklist and environment hardening (building on [`JENKINS_CICD_GUIDE.md`](JENKINS_CICD_GUIDE.md) and [`DOCKER_GUIDE.md`](DOCKER_GUIDE.md)).

@@ -97,8 +97,11 @@ JOIN users t_u ON t.user_fk = t_u.id;
 ```
 
 ## Running with Docker Compose
-```bash
-cd StudentFeedbackSystem/devops
-cp .env.example .env
-docker compose up -d --build
+From the repository root (`DEVOPS/`):
+```powershell
+Copy-Item .env.example .env
+# Edit .env with strong database passwords and JWT_SECRET
+docker compose build
+docker compose up -d
 ```
+Open `http://localhost` (Nginx frontend reverse proxy) or see [`../DOCKER_GUIDE.md`](../DOCKER_GUIDE.md).

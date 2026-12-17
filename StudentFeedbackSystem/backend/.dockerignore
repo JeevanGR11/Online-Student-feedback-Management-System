@@ -1,0 +1,7 @@
+target/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+README.md
+src/main/resources/application-local.properties

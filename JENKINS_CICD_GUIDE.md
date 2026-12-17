@@ -85,14 +85,17 @@ Open **Dashboard -> Manage Jenkins -> Tools**:
 ---
 
 ## 6. Pipeline Stages & Database Isolation
-The root [`Jenkinsfile`](Jenkinsfile) executes 7 Declarative stages:
+The root [`Jenkinsfile`](Jenkinsfile) executes Declarative stages:
 1. **Checkout**: Pulls the latest `main` branch from GitHub (`checkout scm`).
-2. **Environment Check**: Runs `java -version` and `mvn -version` (`bat` on Windows, `sh` on Linux).
+2. **Environment Check**: Runs `java -version`, `mvn -version`, and `docker --version` (`bat` on Windows, `sh` on Linux).
 3. **Build**: Runs `mvn -B clean test-compile` inside `StudentFeedbackSystem/backend`.
 4. **Test**: Runs `mvn -B test` using `SPRING_PROFILES_ACTIVE=test` (**H2 in-memory MySQL-mode database** configured in `src/test/resources/application-test.properties`). **No local MySQL installation or production credentials are required during CI.** Publishes JUnit XML reports (`StudentFeedbackSystem/backend/target/surefire-reports/*.xml`) and fails the build if any test fails.
 5. **Package**: Runs `mvn -B package -DskipTests` to build the executable Spring Boot JAR (`student-feedback-system-1.0.0.jar`).
 6. **Archive**: Archives `StudentFeedbackSystem/backend/target/*.jar` with fingerprinting.
-7. **Report**: Prints build summary, test report path, and archived artifact path, followed by `post { success / failure }` status messages.
+7. **Build Backend Image**: Runs `docker build -t student-feedback-system-backend:<BUILD_NUMBER> -t student-feedback-system-backend:latest StudentFeedbackSystem/backend`.
+8. **Build Frontend Image**: Runs `docker build -t student-feedback-system-frontend:<BUILD_NUMBER> -t student-feedback-system-frontend:latest StudentFeedbackSystem/frontend`.
+9. **Validate Docker Compose**: Runs `docker compose config -q` using non-secret CI validation placeholder variables (never pushes images to Docker Hub automatically).
+10. **Report**: Prints build summary, test report path, archived JAR path, and built Docker image tags, followed by `post { success / failure }` status messages.
 
 ---
 
