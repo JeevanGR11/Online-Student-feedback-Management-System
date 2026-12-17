@@ -50,6 +50,8 @@ See [`StudentFeedbackSystem/documentation/ARCHITECTURE.md`](StudentFeedbackSyste
 .
 ├── .gitignore
 ├── GIT_GUIDE.md
+├── JENKINS_CICD_GUIDE.md
+├── Jenkinsfile
 ├── README.md
 └── StudentFeedbackSystem/
     ├── .gitignore
@@ -138,4 +140,4 @@ On startup, `DataInitializer` safely seeds demo records once without duplicating
 ## Future Enhancements
 - Automated email reminders to students for pending evaluations before cycle deadlines.
 - Multi-cycle comparison charts and PDF export on the backend.
-- Jenkins automated build, test, and container deployment pipeline (Phase 9).
+- Full Jenkins automated build, test, and container deployment pipeline (see [`JENKINS_CICD_GUIDE.md`](JENKINS_CICD_GUIDE.md) and Phase 10 Docker integration).

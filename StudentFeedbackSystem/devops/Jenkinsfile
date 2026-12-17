@@ -2,14 +2,14 @@ pipeline {
     agent any
 
     tools {
-        maven 'Maven-3.9'
         jdk 'JDK-17'
+        maven 'Maven-3.9'
     }
 
     environment {
         APP_NAME = 'student-feedback-system'
-        DOCKER_IMAGE = 'university/student-feedback-system'
-        IMAGE_TAG = "${env.BUILD_NUMBER}"
+        BACKEND_DIR = 'StudentFeedbackSystem/backend'
+        SPRING_PROFILES_ACTIVE = 'test'
     }
 
     stages {
@@ -19,68 +19,92 @@ pipeline {
             }
         }
 
-        stage('Frontend Static Check') {
+        stage('Environment Check') {
             steps {
-                echo 'Validating frontend HTML/JS/CSS assets...'
-                sh '''
-                    test -f StudentFeedbackSystem/frontend/index.html
-                    test -f StudentFeedbackSystem/frontend/pages/student-login.html
-                    test -f StudentFeedbackSystem/frontend/pages/teacher-login.html
-                    test -f StudentFeedbackSystem/frontend/pages/admin-login.html
-                '''
+                script {
+                    if (isUnix()) {
+                        sh 'java -version'
+                        sh 'mvn -version'
+                    } else {
+                        bat 'java -version'
+                        bat 'mvn -version'
+                    }
+                }
             }
         }
 
-        stage('Maven Build & JUnit Tests') {
+        stage('Build') {
             steps {
-                dir('StudentFeedbackSystem/backend') {
-                    sh 'mvn -B clean test'
+                dir("${BACKEND_DIR}") {
+                    script {
+                        if (isUnix()) {
+                            sh 'mvn -B clean test-compile'
+                        } else {
+                            bat 'mvn -B clean test-compile'
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Test') {
+            steps {
+                dir("${BACKEND_DIR}") {
+                    script {
+                        if (isUnix()) {
+                            sh 'mvn -B test'
+                        } else {
+                            bat 'mvn -B test'
+                        }
+                    }
                 }
             }
             post {
                 always {
-                    junit 'StudentFeedbackSystem/backend/target/surefire-reports/*.xml'
+                    junit testResults: 'StudentFeedbackSystem/backend/target/surefire-reports/*.xml', allowEmptyResults: false
                 }
             }
         }
 
-        stage('Package Application') {
+        stage('Package') {
             steps {
-                dir('StudentFeedbackSystem') {
-                    sh 'mkdir -p backend/src/main/resources/static && cp -r frontend/* backend/src/main/resources/static/'
-                    sh 'mvn -f backend/pom.xml -B package -DskipTests'
-                }
-            }
-            post {
-                success {
-                    archiveArtifacts artifacts: 'StudentFeedbackSystem/backend/target/*.jar', fingerprint: true
-                }
-            }
-        }
-
-        stage('Docker Image Build') {
-            steps {
-                dir('StudentFeedbackSystem') {
-                    sh "docker build -f devops/Dockerfile -t ${DOCKER_IMAGE}:${IMAGE_TAG} -t ${DOCKER_IMAGE}:latest ."
+                dir("${BACKEND_DIR}") {
+                    script {
+                        if (isUnix()) {
+                            sh 'mvn -B package -DskipTests'
+                        } else {
+                            bat 'mvn -B package -DskipTests'
+                        }
+                    }
                 }
             }
         }
 
-        stage('Deploy with Docker Compose') {
+        stage('Archive') {
             steps {
-                dir('StudentFeedbackSystem/devops') {
-                    sh 'docker compose up -d --build'
-                }
+                archiveArtifacts artifacts: 'StudentFeedbackSystem/backend/target/*.jar', fingerprint: true, allowEmptyArchive: false
+            }
+        }
+
+        stage('Report') {
+            steps {
+                echo "===================================================="
+                echo "Application      : ${env.APP_NAME}"
+                echo "Build Number     : #${env.BUILD_NUMBER}"
+                echo "Git Branch       : ${env.GIT_BRANCH ?: 'main'}"
+                echo "Test Reports     : StudentFeedbackSystem/backend/target/surefire-reports/*.xml"
+                echo "Archived Artifact: StudentFeedbackSystem/backend/target/student-feedback-system-1.0.0.jar"
+                echo "===================================================="
             }
         }
     }
 
     post {
         success {
-            echo "Pipeline succeeded for ${APP_NAME} build #${BUILD_NUMBER}."
+            echo "Pipeline SUCCESS for ${env.APP_NAME} build #${env.BUILD_NUMBER}."
         }
         failure {
-            echo "Pipeline failed for ${APP_NAME} build #${BUILD_NUMBER}."
+            echo "Pipeline FAILURE for ${env.APP_NAME} build #${env.BUILD_NUMBER}. Check JUnit reports and console logs."
         }
     }
 }
