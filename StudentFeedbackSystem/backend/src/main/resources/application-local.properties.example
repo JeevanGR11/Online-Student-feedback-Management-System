@@ -1,0 +1,9 @@
+# Copy to application-local.properties (ignored by Git) for local overrides
+# Activate with: mvn spring-boot:run -Dspring-boot.run.profiles=local
+
+spring.datasource.url=jdbc:mysql://localhost:3306/student_feedback_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+spring.datasource.username=root
+spring.datasource.password=YOUR_MYSQL_PASSWORD_HERE
+
+app.jwt.secret=REPLACE_WITH_A_RANDOM_32_PLUS_CHARACTER_SECRET_KEY
+spring.jpa.show-sql=true

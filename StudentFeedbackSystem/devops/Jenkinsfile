@@ -1,0 +1,86 @@
+pipeline {
+    agent any
+
+    tools {
+        maven 'Maven-3.9'
+        jdk 'JDK-17'
+    }
+
+    environment {
+        APP_NAME = 'student-feedback-system'
+        DOCKER_IMAGE = 'university/student-feedback-system'
+        IMAGE_TAG = "${env.BUILD_NUMBER}"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Frontend Static Check') {
+            steps {
+                echo 'Validating frontend HTML/JS/CSS assets...'
+                sh '''
+                    test -f StudentFeedbackSystem/frontend/index.html
+                    test -f StudentFeedbackSystem/frontend/pages/student-login.html
+                    test -f StudentFeedbackSystem/frontend/pages/teacher-login.html
+                    test -f StudentFeedbackSystem/frontend/pages/admin-login.html
+                '''
+            }
+        }
+
+        stage('Maven Build & JUnit Tests') {
+            steps {
+                dir('StudentFeedbackSystem/backend') {
+                    sh 'mvn -B clean test'
+                }
+            }
+            post {
+                always {
+                    junit 'StudentFeedbackSystem/backend/target/surefire-reports/*.xml'
+                }
+            }
+        }
+
+        stage('Package Application') {
+            steps {
+                dir('StudentFeedbackSystem') {
+                    sh 'mkdir -p backend/src/main/resources/static && cp -r frontend/* backend/src/main/resources/static/'
+                    sh 'mvn -f backend/pom.xml -B package -DskipTests'
+                }
+            }
+            post {
+                success {
+                    archiveArtifacts artifacts: 'StudentFeedbackSystem/backend/target/*.jar', fingerprint: true
+                }
+            }
+        }
+
+        stage('Docker Image Build') {
+            steps {
+                dir('StudentFeedbackSystem') {
+                    sh "docker build -f devops/Dockerfile -t ${DOCKER_IMAGE}:${IMAGE_TAG} -t ${DOCKER_IMAGE}:latest ."
+                }
+            }
+        }
+
+        stage('Deploy with Docker Compose') {
+            steps {
+                dir('StudentFeedbackSystem/devops') {
+                    sh 'docker compose up -d --build'
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "Pipeline succeeded for ${APP_NAME} build #${BUILD_NUMBER}."
+        }
+        failure {
+            echo "Pipeline failed for ${APP_NAME} build #${BUILD_NUMBER}."
+        }
+    }
+}

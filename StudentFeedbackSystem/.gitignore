@@ -1,0 +1,48 @@
+# Build & Dependency Directories
+target/
+build/
+out/
+node_modules/
+
+# Compiled Java & Package Artifacts
+*.class
+*.jar
+*.war
+*.ear
+
+# IDE & Editor Files
+.idea/
+*.iml
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Logs & Temporary Files
+*.log
+*.tmp
+*.temp
+*.swp
+*.bak
+~$*
+
+# Environment, Secrets & Local Overrides
+.env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+application-prod.properties
+
+# Local Database & Storage Files
+*.db
+*.sqlite
+*.sqlite3
+*.mv.db
+*.trace.db
+*.ibd
+mysql-data/
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+Desktop.ini

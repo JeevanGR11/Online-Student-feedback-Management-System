@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Student Feedback Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="css/styles.css" rel="stylesheet" />
+</head>
+<body class="portal-backdrop d-flex flex-column">
+  <!-- Top Light Navigation Bar -->
+  <header class="portal-topbar py-3">
+    <div class="container d-flex align-items-center justify-content-between">
+      <a href="index.html" class="text-decoration-none d-flex align-items-center gap-3">
+        <span class="brand-emblem">
+          <i class="bi bi-mortarboard-fill"></i>
+        </span>
+        <div>
+          <div class="fw-bold text-dark lh-sm">University Feedback Portal</div>
+          <small class="text-muted">Academic Quality &amp; Teaching Excellence</small>
+        </div>
+      </a>
+      <span class="portal-badge d-none d-sm-inline-flex">
+        <i class="bi bi-shield-check"></i>
+        Semester Evaluation Portal
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Role Selection Hero & Three Role Cards -->
+  <main class="flex-grow-1 d-flex align-items-center py-5">
+    <div class="container">
+      <div class="text-center mx-auto mb-5" style="max-width: 720px;">
+        <span class="portal-badge mb-3">
+          <i class="bi bi-stars"></i>
+          Select Your Portal Role
+        </span>
+        <h1 class="display-6 fw-bold text-dark mb-3">
+          Online Student Feedback Management System
+        </h1>
+        <p class="lead text-secondary mb-0">
+          Your feedback helps improve teaching quality.
+        </p>
+      </div>
+
+      <div class="row g-4 justify-content-center align-items-stretch">
+        <!-- Card 1: Student -->
+        <div class="col-12 col-md-6 col-lg-4">
+          <article class="role-card role-card--student">
+            <div class="role-icon-wrap role-icon-wrap--student">
+              <i class="bi bi-person-badge"></i>
+            </div>
+            <h2 class="h4 fw-bold text-dark mb-2">Student</h2>
+            <p class="text-secondary mb-3">
+              Evaluate enrolled subjects and share constructive ratings and anonymous comments for your instructors.
+            </p>
+            <ul class="role-feature-list flex-grow-1">
+              <li><i class="bi bi-check-circle-fill text-teal" style="color: #0d9488;"></i> View enrolled subjects &amp; faculty</li>
+              <li><i class="bi bi-check-circle-fill" style="color: #0d9488;"></i> Submit 1–5 star &amp; written feedback</li>
+              <li><i class="bi bi-check-circle-fill" style="color: #0d9488;"></i> Track pending &amp; submitted history</li>
+            </ul>
+            <a href="pages/student-login.html" id="selectStudentBtn" class="btn btn-portal btn-student w-100">
+              Continue as Student
+              <i class="bi bi-arrow-right"></i>
+            </a>
+          </article>
+        </div>
+
+        <!-- Card 2: Teacher -->
+        <div class="col-12 col-md-6 col-lg-4">
+          <article class="role-card role-card--teacher">
+            <div class="role-icon-wrap role-icon-wrap--teacher">
+              <i class="bi bi-easel2"></i>
+            </div>
+            <h2 class="h4 fw-bold text-dark mb-2">Teacher</h2>
+            <p class="text-secondary mb-3">
+              Access course-wise satisfaction scores, rating distributions, monthly trends, and anonymous student insights.
+            </p>
+            <ul class="role-feature-list flex-grow-1">
+              <li><i class="bi bi-check-circle-fill text-primary"></i> Overall &amp; subject-wise ratings</li>
+              <li><i class="bi bi-check-circle-fill text-primary"></i> Interactive charts &amp; monthly reports</li>
+              <li><i class="bi bi-check-circle-fill text-primary"></i> Read-only anonymous comments</li>
+            </ul>
+            <a href="pages/teacher-login.html" id="selectTeacherBtn" class="btn btn-portal btn-teacher w-100">
+              Continue as Teacher
+              <i class="bi bi-arrow-right"></i>
+            </a>
+          </article>
+        </div>
+
+        <!-- Card 3: Admin -->
+        <div class="col-12 col-md-6 col-lg-4">
+          <article class="role-card role-card--admin">
+            <div class="role-icon-wrap role-icon-wrap--admin">
+              <i class="bi bi-sliders2-vertical"></i>
+            </div>
+            <h2 class="h4 fw-bold text-dark mb-2">Admin</h2>
+            <p class="text-secondary mb-3">
+              Manage departments, students, faculty, subjects, teacher-course assignments, and institution-wide analytics.
+            </p>
+            <ul class="role-feature-list flex-grow-1">
+              <li><i class="bi bi-check-circle-fill" style="color: #6d28d9;"></i> Manage students, teachers &amp; subjects</li>
+              <li><i class="bi bi-check-circle-fill" style="color: #6d28d9;"></i> Assign teachers to subjects</li>
+              <li><i class="bi bi-check-circle-fill" style="color: #6d28d9;"></i> Department-wise feedback reports</li>
+            </ul>
+            <a href="pages/admin-login.html" id="selectAdminBtn" class="btn btn-portal btn-admin w-100">
+              Continue as Admin
+              <i class="bi bi-arrow-right"></i>
+            </a>
+          </article>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="portal-footer py-3 text-center">
+    <div class="container">
+      <span>Online Student Feedback Management System &middot; University Academic Portal</span>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

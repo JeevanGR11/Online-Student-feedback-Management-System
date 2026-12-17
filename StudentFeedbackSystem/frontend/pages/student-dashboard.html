@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard | Online Student Feedback Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="../css/styles.css" rel="stylesheet" />
+</head>
+<body>
+  <div class="dashboard-shell">
+    <!-- Desktop Sidebar (White + Light Sky Blue + Pastel Teal + Soft Lavender Accents) -->
+    <aside class="dashboard-sidebar dashboard-sidebar--student">
+      <div class="d-flex align-items-center gap-2 px-2 pb-3 mb-3 border-bottom">
+        <span class="brand-emblem" style="width: 40px; height: 40px; font-size: 1.15rem;">
+          <i class="bi bi-mortarboard-fill"></i>
+        </span>
+        <div>
+          <div class="fw-bold text-dark small lh-sm">Feedback Portal</div>
+          <span class="badge rounded-pill" style="background-color: #ccfbf1; color: #0f766e; font-size: 0.7rem;">Student</span>
+        </div>
+      </div>
+
+      <nav class="flex-grow-1" aria-label="Student Sidebar Navigation">
+        <button type="button" class="sidebar-nav-link active--student" data-section="overviewSection">
+          <i class="bi bi-grid-1x2"></i> Dashboard
+        </button>
+        <button type="button" class="sidebar-nav-link" data-section="subjectsSection">
+          <i class="bi bi-journal-bookmark"></i> My Subjects
+        </button>
+        <button type="button" class="sidebar-nav-link" data-section="submitFeedbackSection">
+          <i class="bi bi-chat-square-heart"></i> Give Feedback
+        </button>
+        <button type="button" class="sidebar-nav-link" data-section="historySection">
+          <i class="bi bi-clock-history"></i> Feedback History
+        </button>
+        <button type="button" class="sidebar-nav-link" data-section="profileSection">
+          <i class="bi bi-person-circle"></i> My Profile
+        </button>
+      </nav>
+
+      <div class="pt-3 border-top">
+        <button type="button" id="logoutBtnSidebar" class="btn btn-soft-back w-100 d-flex align-items-center justify-content-center gap-2">
+          <i class="bi bi-box-arrow-right"></i> Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Offcanvas Sidebar -->
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" style="background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);">
+      <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title fw-bold text-dark">Student Portal</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+      </div>
+      <div class="offcanvas-body d-flex flex-column">
+        <nav class="flex-grow-1">
+          <button type="button" class="sidebar-nav-link active--student" data-section="overviewSection">
+            <i class="bi bi-grid-1x2"></i> Dashboard
+          </button>
+          <button type="button" class="sidebar-nav-link" data-section="subjectsSection">
+            <i class="bi bi-journal-bookmark"></i> My Subjects
+          </button>
+          <button type="button" class="sidebar-nav-link" data-section="submitFeedbackSection">
+            <i class="bi bi-chat-square-heart"></i> Give Feedback
+          </button>
+          <button type="button" class="sidebar-nav-link" data-section="historySection">
+            <i class="bi bi-clock-history"></i> Feedback History
+          </button>
+          <button type="button" class="sidebar-nav-link" data-section="profileSection">
+            <i class="bi bi-person-circle"></i> My Profile
+          </button>
+        </nav>
+        <button type="button" id="logoutBtnMobile" class="btn btn-soft-back w-100 mt-3">
+          <i class="bi bi-box-arrow-right me-1"></i> Logout
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="dashboard-main">
+      <!-- Top Navigation Bar -->
+      <header class="dashboard-header">
+        <div class="d-flex align-items-center gap-3">
+          <button class="btn btn-soft-back d-lg-none px-2 py-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-label="Open Navigation Menu">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <h1 class="h5 fw-bold text-dark mb-0" id="welcomeHeading">Welcome, Student</h1>
+            <small class="text-muted" id="studentMetaLine">Loading academic profile...</small>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 gap-sm-3">
+          <span class="portal-badge d-none d-xl-inline-flex" id="cycleBadge" style="background-color: #f4f1ff; border-color: #ddd6fe; color: #5b21b6;">
+            <i class="bi bi-calendar2-check"></i> Cycle: FALL-2026
+          </span>
+
+          <!-- Notification Bell Dropdown -->
+          <div class="dropdown">
+            <button
+              class="notif-btn"
+              type="button"
+              id="notificationBellBtn"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              aria-label="Feedback Notifications"
+            >
+              <i class="bi bi-bell fs-5"></i>
+              <span class="notif-badge d-none" id="notificationCountBadge">0</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end notif-dropdown p-3" aria-labelledby="notificationBellBtn">
+              <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom">
+                <span class="fw-bold small text-dark">Pending Feedback Alerts</span>
+                <span class="badge rounded-pill" style="background-color:#e0f2fe;color:#0369a1;" id="notificationSummaryPill">0 pending</span>
+              </div>
+              <div id="notificationList" class="small text-secondary">
+                Checking pending evaluations...
+              </div>
+            </div>
+          </div>
+
+          <!-- Student Profile Avatar + Name -->
+          <button
+            type="button"
+            id="topProfileBtn"
+            class="user-avatar-pill text-decoration-none"
+            title="View My Profile"
+          >
+            <span class="user-avatar-circle" id="studentAvatarInitials">ST</span>
+            <span class="fw-semibold text-dark small d-none d-sm-inline" id="topStudentName">Student</span>
+          </button>
+
+          <button type="button" id="logoutBtnTop" class="btn btn-soft-back btn-sm d-inline-flex align-items-center gap-1">
+            <i class="bi bi-box-arrow-right"></i>
+            <span class="d-none d-md-inline">Logout</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <!-- Loading / Status / Error Banner -->
+        <div id="studentLoadingBar" class="soft-gray-card d-flex align-items-center gap-3 mb-4">
+          <div class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></div>
+          <span class="small fw-medium text-secondary">Loading your subjects, ratings, and feedback history...</span>
+        </div>
+
+        <div id="studentAlert" class="d-none" role="alert"></div>
+
+        <!-- SECTION 1: DASHBOARD OVERVIEW -->
+        <section id="overviewSection" class="dashboard-section">
+          <div class="surface-card mb-4" style="background: linear-gradient(135deg, #ffffff 0%, #eef5ff 55%, #ecfdf9 85%, #f4f1ff 100%);">
+            <div class="row align-items-center g-3">
+              <div class="col-md-8">
+                <span class="badge rounded-pill mb-2" style="background-color: #ccfbf1; color: #0f766e;">Student Feedback Dashboard</span>
+                <h2 class="h4 fw-bold text-dark mb-1" id="bannerGreeting">Welcome back!</h2>
+                <p class="text-secondary mb-0">
+                  Track your enrolled subjects, complete pending faculty evaluations, and review your feedback history.
+                </p>
+              </div>
+              <div class="col-md-4 text-md-end">
+                <button type="button" id="quickGoSubmitBtn" class="btn btn-portal btn-student">
+                  <i class="bi bi-pencil-square"></i> Give Feedback
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Overview Statistics Cards -->
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                  <div>
+                    <div class="text-muted small fw-semibold">Total Subjects</div>
+                    <div class="display-6 fw-bold text-dark mt-1" id="statEnrolledCount">0</div>
+                  </div>
+                  <div class="stat-icon" style="background-color: #dbeafe; color: #2563eb;">
+                    <i class="bi bi-book"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                  <div>
+                    <div class="text-muted small fw-semibold">Pending Feedback</div>
+                    <div class="display-6 fw-bold mt-1" style="color: #0284c7;" id="statPendingCount">0</div>
+                  </div>
+                  <div class="stat-icon" style="background-color: #e0f2fe; color: #0284c7;">
+                    <i class="bi bi-hourglass-split"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                  <div>
+                    <div class="text-muted small fw-semibold">Submitted Feedback</div>
+                    <div class="display-6 fw-bold mt-1" style="color: #0d9488;" id="statSubmittedCount">0</div>
+                  </div>
+                  <div class="stat-icon" style="background-color: #ccfbf1; color: #0d9488;">
+                    <i class="bi bi-check2-circle"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                  <div>
+                    <div class="text-muted small fw-semibold">Average Submitted Rating</div>
+                    <div class="display-6 fw-bold mt-1" style="color: #6d28d9;" id="statAvgRating">0.0</div>
+                  </div>
+                  <div class="stat-icon" style="background-color: #ede9fe; color: #6d28d9;">
+                    <i class="bi bi-star-fill"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pending & Recent Subject Overview Table -->
+          <div class="surface-card">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <div>
+                <h3 class="h5 fw-bold text-dark mb-0">Evaluation Status by Subject</h3>
+                <small class="text-muted">One submission allowed per teacher-subject evaluation cycle</small>
+              </div>
+              <button type="button" id="viewAllSubjectsBtn" class="btn btn-soft-back btn-sm">
+                View My Subjects <i class="bi bi-arrow-right ms-1"></i>
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-light-portal align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Subject</th>
+                    <th>Department</th>
+                    <th>Faculty</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="overviewPendingTableBody">
+                  <tr><td colspan="5" class="text-center text-muted py-4">Loading subjects...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 2: MY SUBJECTS -->
+        <section id="subjectsSection" class="dashboard-section d-none">
+          <div class="surface-card">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <div>
+                <h2 class="h5 fw-bold text-dark mb-1">My Subjects</h2>
+                <p class="small text-muted mb-0">Enrolled courses, assigned faculty, and current feedback status.</p>
+              </div>
+              <span class="portal-badge" style="background-color:#f4f1ff;border-color:#ddd6fe;color:#5b21b6;">
+                <i class="bi bi-layers"></i> <span id="subjectsTotalBadge">0 Subjects</span>
+              </span>
+            </div>
+            <div class="row g-3" id="subjectCardsGrid"></div>
+          </div>
+        </section>
+
+        <!-- SECTION 3: GIVE FEEDBACK -->
+        <section id="submitFeedbackSection" class="dashboard-section d-none">
+          <div class="surface-card" style="max-width: 840px;">
+            <div class="mb-4 pb-3 border-bottom">
+              <span class="badge rounded-pill mb-2" style="background-color: #ede9fe; color: #5b21b6;">Course &amp; Faculty Evaluation</span>
+              <h2 class="h5 fw-bold text-dark mb-1">Give Feedback</h2>
+              <p class="small text-secondary mb-0">
+                Rate teaching effectiveness from 1 to 5 stars and share constructive comments. Duplicate submissions for the same teacher-subject cycle are prevented.
+              </p>
+            </div>
+
+            <div id="feedbackFormAlert" class="d-none" role="alert"></div>
+
+            <form id="feedbackForm" novalidate>
+              <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                  <label for="feedbackSubjectSelect" class="form-label fw-semibold small text-secondary">Subject Selection</label>
+                  <select id="feedbackSubjectSelect" class="form-select" required>
+                    <option value="">Choose a subject...</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label for="feedbackTeacherSelect" class="form-label fw-semibold small text-secondary">Teacher Selection</label>
+                  <select id="feedbackTeacherSelect" class="form-select" required>
+                    <option value="">Choose a teacher...</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="soft-gray-card mb-4">
+                <div class="row g-3">
+                  <div class="col-sm-6">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                      <label class="form-label fw-semibold small text-secondary mb-0">Teaching Quality (1–5)</label>
+                      <span class="rating-value-pill" id="valTeachingQuality">0 / 5</span>
+                    </div>
+                    <div id="pickerTeachingQuality"></div>
+                  </div>
+                  <div class="col-sm-6">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                      <label class="form-label fw-semibold small text-secondary mb-0">Communication (1–5)</label>
+                      <span class="rating-value-pill" id="valCommunication">0 / 5</span>
+                    </div>
+                    <div id="pickerCommunication"></div>
+                  </div>
+                  <div class="col-sm-6">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                      <label class="form-label fw-semibold small text-secondary mb-0">Subject Knowledge (1–5)</label>
+                      <span class="rating-value-pill" id="valSubjectKnowledge">0 / 5</span>
+                    </div>
+                    <div id="pickerSubjectKnowledge"></div>
+                  </div>
+                  <div class="col-sm-6">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                      <label class="form-label fw-semibold small text-secondary mb-0">Classroom Interaction (1–5)</label>
+                      <span class="rating-value-pill" id="valInteraction">0 / 5</span>
+                    </div>
+                    <div id="pickerInteraction"></div>
+                  </div>
+                  <div class="col-12 pt-3 mt-2 border-top">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                      <div>
+                        <label class="form-label fw-bold small text-dark d-block mb-0">Overall Satisfaction (1–5)</label>
+                        <small class="text-muted">Auto-calculates from the 4 criteria or pick directly</small>
+                      </div>
+                      <div class="d-flex align-items-center gap-2">
+                        <div id="pickerOverall"></div>
+                        <span class="rating-value-pill" id="valOverall">0 / 5</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label for="feedbackComments" class="form-label fw-semibold small text-secondary">Written Comments</label>
+                <textarea
+                  id="feedbackComments"
+                  class="form-control"
+                  rows="4"
+                  maxlength="1000"
+                  placeholder="Share constructive feedback on teaching clarity, course pacing, examples, and classroom engagement..."
+                  required
+                ></textarea>
+              </div>
+
+              <div class="soft-gray-card mb-3 py-2 px-3">
+                <div class="form-check mb-0">
+                  <input class="form-check-input" type="checkbox" id="feedbackAnonymous" checked />
+                  <label class="form-check-label small text-secondary fw-medium" for="feedbackAnonymous">
+                    Submit feedback anonymously (teachers cannot view your identity)
+                  </label>
+                </div>
+              </div>
+
+              <div class="soft-gray-card mb-4 py-2 px-3" id="feedbackReviewSummary" style="background-color:#f4f1ff;border-color:#ddd6fe;">
+                <div class="small fw-bold text-dark mb-1"><i class="bi bi-clipboard-check me-1"></i>Review Summary</div>
+                <div class="small text-secondary" id="feedbackReviewText">Select a subject, teacher, and 1–5 star ratings above to review before submitting.</div>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2">
+                <button type="submit" id="submitFeedbackBtn" class="btn btn-portal btn-student">
+                  <span class="spinner-border spinner-border-sm d-none" id="submitFeedbackSpinner" role="status" aria-hidden="true"></span>
+                  <i class="bi bi-send-check"></i> Submit Feedback
+                </button>
+                <button type="button" id="resetFeedbackBtn" class="btn btn-soft-back">
+                  Reset Form
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- SECTION 4: FEEDBACK HISTORY -->
+        <section id="historySection" class="dashboard-section d-none">
+          <div class="surface-card">
+            <h2 class="h5 fw-bold text-dark mb-1">Feedback History</h2>
+            <p class="small text-muted mb-3">All evaluations you have submitted, including ratings, date, and anonymity status.</p>
+            <div class="table-responsive">
+              <table class="table table-light-portal align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Subject</th>
+                    <th>Teacher</th>
+                    <th>Ratings (TQ / CM / SK / CI)</th>
+                    <th>Overall Rating</th>
+                    <th>Comments</th>
+                    <th>Anonymous Status</th>
+                    <th>Submission Date</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                  <tr><td colspan="7" class="text-center text-muted py-4">No feedback submitted yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 5: MY PROFILE -->
+        <section id="profileSection" class="dashboard-section d-none">
+          <div class="surface-card" style="max-width: 720px;">
+            <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+              <div class="user-avatar-circle" id="profileAvatarCircle" style="width: 64px; height: 64px; font-size: 1.35rem;">
+                ST
+              </div>
+              <div>
+                <h2 class="h5 fw-bold text-dark mb-0" id="profileFullName">Student Name</h2>
+                <div class="small text-muted" id="profileUserId">STU001</div>
+                <span class="badge rounded-pill mt-1" style="background-color:#ccfbf1;color:#0f766e;">Active Student</span>
+              </div>
+            </div>
+            <div class="row g-3" id="profileDetailsGrid"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/student-dashboard.js"></script>
+</body>
+</html>

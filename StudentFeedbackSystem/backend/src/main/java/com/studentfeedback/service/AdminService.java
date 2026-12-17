@@ -1,0 +1,570 @@
+package com.studentfeedback.service;
+
+import com.studentfeedback.dto.*;
+import com.studentfeedback.entity.*;
+import com.studentfeedback.exception.BadRequestException;
+import com.studentfeedback.exception.ConflictException;
+import com.studentfeedback.exception.ResourceNotFoundException;
+import com.studentfeedback.repository.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+
+@Service
+public class AdminService {
+
+    private static final DateTimeFormatter MONTH_FMT = DateTimeFormatter.ofPattern("yyyy-MM").withZone(ZoneOffset.UTC);
+
+    private final DepartmentRepository departmentRepository;
+    private final UserRepository userRepository;
+    private final StudentRepository studentRepository;
+    private final TeacherRepository teacherRepository;
+    private final SubjectRepository subjectRepository;
+    private final SubjectAssignmentRepository assignmentRepository;
+    private final FeedbackRepository feedbackRepository;
+    private final EvaluationCycleRepository evaluationCycleRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final String defaultCycle;
+
+    public AdminService(
+        DepartmentRepository departmentRepository,
+        UserRepository userRepository,
+        StudentRepository studentRepository,
+        TeacherRepository teacherRepository,
+        SubjectRepository subjectRepository,
+        SubjectAssignmentRepository assignmentRepository,
+        FeedbackRepository feedbackRepository,
+        EvaluationCycleRepository evaluationCycleRepository,
+        PasswordEncoder passwordEncoder,
+        @Value("${app.evaluation.current-cycle}") String defaultCycle
+    ) {
+        this.departmentRepository = departmentRepository;
+        this.userRepository = userRepository;
+        this.studentRepository = studentRepository;
+        this.teacherRepository = teacherRepository;
+        this.subjectRepository = subjectRepository;
+        this.assignmentRepository = assignmentRepository;
+        this.feedbackRepository = feedbackRepository;
+        this.evaluationCycleRepository = evaluationCycleRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.defaultCycle = defaultCycle;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getDashboard() {
+        List<Department> departments = departmentRepository.findAll();
+        List<Teacher> teachers = teacherRepository.findAll();
+        List<Student> students = studentRepository.findAll();
+        List<Subject> subjects = subjectRepository.findAll();
+        List<SubjectAssignment> assignments = assignmentRepository.findAll();
+        List<Feedback> feedbacks = feedbackRepository.findAll();
+
+        Map<String, Long> dist = new LinkedHashMap<>();
+        for (int s = 5; s >= 1; s--) {
+            final int star = s;
+            dist.put(String.valueOf(s), feedbacks.stream().filter(f -> f.getOverallRating() == star).count());
+        }
+
+        List<Map<String, Object>> departmentReports = new ArrayList<>();
+        for (Department d : departments) {
+            List<Feedback> deptFeedbacks = feedbacks.stream()
+                .filter(f -> Objects.equals(f.getSubject().getDepartment().getId(), d.getId()))
+                .toList();
+            double avg = deptFeedbacks.isEmpty()
+                ? 0.0
+                : round2(deptFeedbacks.stream().mapToInt(Feedback::getOverallRating).average().orElse(0.0));
+
+            Map<String, Object> rep = new LinkedHashMap<>();
+            rep.put("departmentId", d.getId());
+            rep.put("departmentCode", d.getCode());
+            rep.put("departmentName", d.getName());
+            rep.put("studentCount", studentRepository.countByDepartmentId(d.getId()));
+            rep.put("teacherCount", teacherRepository.countByDepartmentId(d.getId()));
+            rep.put("subjectCount", subjectRepository.countByDepartmentId(d.getId()));
+            rep.put("feedbackCount", deptFeedbacks.size());
+            rep.put("averageRating", avg);
+            departmentReports.add(rep);
+        }
+
+        List<Map<String, Object>> teacherAnalytics = new ArrayList<>();
+        for (Teacher t : teachers) {
+            List<Feedback> tf = feedbacks.stream()
+                .filter(f -> Objects.equals(f.getTeacher().getId(), t.getId()))
+                .toList();
+            double avg = tf.isEmpty() ? 0.0 : round2(tf.stream().mapToInt(Feedback::getOverallRating).average().orElse(0.0));
+            long sat = tf.stream().filter(f -> f.getOverallRating() >= 4).count();
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("teacherId", t.getId());
+            m.put("userId", t.getUser().getUserId());
+            m.put("teacherName", t.getUser().getFullName());
+            m.put("departmentName", t.getDepartment().getName());
+            m.put("feedbackCount", tf.size());
+            m.put("averageRating", avg);
+            m.put("satisfactionPercentage", tf.isEmpty() ? 0.0 : round2((sat * 100.0) / tf.size()));
+            teacherAnalytics.add(m);
+        }
+
+        List<Map<String, Object>> subjectAnalytics = new ArrayList<>();
+        for (Subject s : subjects) {
+            List<Feedback> sf = feedbacks.stream()
+                .filter(f -> Objects.equals(f.getSubject().getId(), s.getId()))
+                .toList();
+            double avg = sf.isEmpty() ? 0.0 : round2(sf.stream().mapToInt(Feedback::getOverallRating).average().orElse(0.0));
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("subjectId", s.getId());
+            m.put("subjectCode", s.getCode());
+            m.put("subjectName", s.getName());
+            m.put("departmentName", s.getDepartment().getName());
+            m.put("feedbackCount", sf.size());
+            m.put("averageRating", avg);
+            subjectAnalytics.add(m);
+        }
+
+        Map<String, List<Feedback>> byMonth = new TreeMap<>();
+        for (Feedback f : feedbacks) {
+            byMonth.computeIfAbsent(MONTH_FMT.format(f.getCreatedAt()), k -> new ArrayList<>()).add(f);
+        }
+        List<Map<String, Object>> monthlyAnalytics = new ArrayList<>();
+        for (Map.Entry<String, List<Feedback>> e : byMonth.entrySet()) {
+            List<Feedback> list = e.getValue();
+            double avg = round2(list.stream().mapToInt(Feedback::getOverallRating).average().orElse(0.0));
+            monthlyAnalytics.add(Map.of("month", e.getKey(), "count", list.size(), "averageRating", avg));
+        }
+
+        long participatingStudents = feedbacks.stream().map(f -> f.getStudent().getId()).distinct().count();
+        double participationPct = students.isEmpty() ? 0.0 : round2((participatingStudents * 100.0) / students.size());
+        long satisfiedTotal = feedbacks.stream().filter(f -> f.getOverallRating() >= 4).count();
+        double satisfactionPct = feedbacks.isEmpty() ? 0.0 : round2((satisfiedTotal * 100.0) / feedbacks.size());
+        double overallAverageRating = feedbacks.isEmpty()
+            ? 0.0
+            : round2(feedbacks.stream().mapToInt(Feedback::getOverallRating).average().orElse(0.0));
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("totalStudents", students.size());
+        res.put("totalTeachers", teachers.size());
+        res.put("totalSubjects", subjects.size());
+        res.put("totalFeedback", feedbacks.size());
+        res.put("overallAverageRating", overallAverageRating);
+        res.put("satisfactionPercentage", satisfactionPct);
+        res.put("studentParticipationPercentage", participationPct);
+        res.put("participatingStudents", participatingStudents);
+        res.put("ratingDistribution", dist);
+        res.put("departments", departments.stream().map(this::toDepartmentDto).toList());
+        res.put("departmentReports", departmentReports);
+        res.put("teacherAnalytics", teacherAnalytics);
+        res.put("subjectAnalytics", subjectAnalytics);
+        res.put("monthlyAnalytics", monthlyAnalytics);
+        res.put("teachers", teachers.stream().map(this::toTeacherDto).toList());
+        res.put("students", students.stream().map(this::toStudentDto).toList());
+        res.put("subjects", subjects.stream().map(this::toSubjectDto).toList());
+        res.put("assignments", assignments.stream().map(this::toAssignmentDto).toList());
+        res.put("feedbacks", feedbacks.stream()
+            .sorted(Comparator.comparing(Feedback::getCreatedAt).reversed())
+            .map(this::toAdminFeedbackDto)
+            .toList());
+        return res;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listTeachers() {
+        return teacherRepository.findAll().stream().map(this::toTeacherDto).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getTeacher(Long id) {
+        return toTeacherDto(teacherRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Teacher not found.")));
+    }
+
+    @Transactional
+    public Map<String, Object> createTeacher(TeacherUpsertRequest req) {
+        if (req.password() == null || req.password().trim().length() < 6) {
+            throw new BadRequestException("Password of at least 6 characters is required for new teacher.");
+        }
+        String uid = req.userId().trim().toUpperCase();
+        String email = req.email().trim().toLowerCase();
+        if (userRepository.existsByUserIdIgnoreCase(uid)) {
+            throw new ConflictException("User ID already exists: " + uid);
+        }
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new ConflictException("Email already exists: " + email);
+        }
+        Department dept = findDepartment(req.departmentId());
+
+        User user = new User();
+        user.setUserId(uid);
+        user.setFullName(req.fullName().trim());
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(req.password().trim()));
+        user.setRole(Role.TEACHER);
+        user.setActive(true);
+        user = userRepository.save(user);
+
+        Teacher t = new Teacher();
+        t.setUser(user);
+        t.setDepartment(dept);
+        t.setDesignation(req.designation().trim());
+        t.setSpecialization(req.specialization() != null ? req.specialization().trim() : "");
+        t.setPhoneNumber(req.phoneNumber() != null ? req.phoneNumber().trim() : "");
+        return toTeacherDto(teacherRepository.save(t));
+    }
+
+    @Transactional
+    public Map<String, Object> updateTeacher(Long id, TeacherUpsertRequest req) {
+        Teacher t = teacherRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Teacher not found."));
+        Department dept = findDepartment(req.departmentId());
+        User u = t.getUser();
+        u.setFullName(req.fullName().trim());
+        u.setEmail(req.email().trim().toLowerCase());
+        if (req.password() != null && !req.password().isBlank()) {
+            if (req.password().trim().length() < 6) {
+                throw new BadRequestException("Password must be at least 6 characters.");
+            }
+            u.setPasswordHash(passwordEncoder.encode(req.password().trim()));
+        }
+        userRepository.save(u);
+
+        t.setDepartment(dept);
+        t.setDesignation(req.designation().trim());
+        t.setSpecialization(req.specialization() != null ? req.specialization().trim() : "");
+        if (req.phoneNumber() != null) {
+            t.setPhoneNumber(req.phoneNumber().trim());
+        }
+        return toTeacherDto(teacherRepository.save(t));
+    }
+
+    @Transactional
+    public void deleteTeacher(Long id) {
+        Teacher t = teacherRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Teacher not found."));
+        feedbackRepository.deleteByTeacherId(t.getId());
+        assignmentRepository.findByTeacherId(t.getId()).forEach(assignmentRepository::delete);
+        User u = t.getUser();
+        teacherRepository.delete(t);
+        userRepository.delete(u);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listStudents() {
+        return studentRepository.findAll().stream().map(this::toStudentDto).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getStudent(Long id) {
+        return toStudentDto(studentRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Student not found.")));
+    }
+
+    @Transactional
+    public Map<String, Object> createStudent(StudentUpsertRequest req) {
+        if (req.password() == null || req.password().trim().length() < 6) {
+            throw new BadRequestException("Password of at least 6 characters is required for new student.");
+        }
+        String uid = req.userId().trim().toUpperCase();
+        String email = req.email().trim().toLowerCase();
+        String roll = req.rollNumber().trim().toUpperCase();
+        if (userRepository.existsByUserIdIgnoreCase(uid)) {
+            throw new ConflictException("User ID already exists: " + uid);
+        }
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new ConflictException("Email already exists: " + email);
+        }
+        if (studentRepository.existsByRollNumberIgnoreCase(roll)) {
+            throw new ConflictException("Roll number already exists: " + roll);
+        }
+        Department dept = findDepartment(req.departmentId());
+
+        User user = new User();
+        user.setUserId(uid);
+        user.setFullName(req.fullName().trim());
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(req.password().trim()));
+        user.setRole(Role.STUDENT);
+        user.setActive(true);
+        user = userRepository.save(user);
+
+        Student s = new Student();
+        s.setUser(user);
+        s.setDepartment(dept);
+        s.setSemester(req.semester());
+        s.setRollNumber(roll);
+        s.setPhoneNumber(req.phoneNumber() != null ? req.phoneNumber().trim() : "");
+        return toStudentDto(studentRepository.save(s));
+    }
+
+    @Transactional
+    public Map<String, Object> updateStudent(Long id, StudentUpsertRequest req) {
+        Student s = studentRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Student not found."));
+        Department dept = findDepartment(req.departmentId());
+        User u = s.getUser();
+        u.setFullName(req.fullName().trim());
+        u.setEmail(req.email().trim().toLowerCase());
+        if (req.password() != null && !req.password().isBlank()) {
+            if (req.password().trim().length() < 6) {
+                throw new BadRequestException("Password must be at least 6 characters.");
+            }
+            u.setPasswordHash(passwordEncoder.encode(req.password().trim()));
+        }
+        userRepository.save(u);
+
+        s.setDepartment(dept);
+        s.setSemester(req.semester());
+        s.setRollNumber(req.rollNumber().trim().toUpperCase());
+        if (req.phoneNumber() != null) {
+            s.setPhoneNumber(req.phoneNumber().trim());
+        }
+        return toStudentDto(studentRepository.save(s));
+    }
+
+    @Transactional
+    public void deleteStudent(Long id) {
+        Student s = studentRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Student not found."));
+        feedbackRepository.deleteByStudentId(s.getId());
+        User u = s.getUser();
+        studentRepository.delete(s);
+        userRepository.delete(u);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listSubjects() {
+        return subjectRepository.findAll().stream().map(this::toSubjectDto).toList();
+    }
+
+    @Transactional
+    public Map<String, Object> createSubject(SubjectUpsertRequest req) {
+        String code = req.code().trim().toUpperCase();
+        if (subjectRepository.existsByCodeIgnoreCase(code)) {
+            throw new ConflictException("Subject code already exists: " + code);
+        }
+        Department dept = findDepartment(req.departmentId());
+        Subject sub = new Subject();
+        sub.setCode(code);
+        sub.setName(req.name().trim());
+        sub.setDepartment(dept);
+        sub.setSemester(req.semester());
+        sub.setCredits(req.credits());
+        return toSubjectDto(subjectRepository.save(sub));
+    }
+
+    @Transactional
+    public Map<String, Object> updateSubject(Long id, SubjectUpsertRequest req) {
+        Subject sub = subjectRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Subject not found."));
+        Department dept = findDepartment(req.departmentId());
+        sub.setCode(req.code().trim().toUpperCase());
+        sub.setName(req.name().trim());
+        sub.setDepartment(dept);
+        sub.setSemester(req.semester());
+        sub.setCredits(req.credits());
+        return toSubjectDto(subjectRepository.save(sub));
+    }
+
+    @Transactional
+    public void deleteSubject(Long id) {
+        Subject sub = subjectRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Subject not found."));
+        feedbackRepository.deleteBySubjectId(sub.getId());
+        assignmentRepository.findAll().stream()
+            .filter(a -> Objects.equals(a.getSubject().getId(), sub.getId()))
+            .forEach(assignmentRepository::delete);
+        subjectRepository.delete(sub);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listAssignments() {
+        return assignmentRepository.findAll().stream().map(this::toAssignmentDto).toList();
+    }
+
+    @Transactional
+    public Map<String, Object> createAssignment(AssignmentRequest req) {
+        Teacher t = teacherRepository.findById(req.teacherId())
+            .orElseThrow(() -> new ResourceNotFoundException("Teacher not found."));
+        Subject s = subjectRepository.findById(req.subjectId())
+            .orElseThrow(() -> new ResourceNotFoundException("Subject not found."));
+        String cycle = (req.evaluationCycle() != null && !req.evaluationCycle().isBlank())
+            ? req.evaluationCycle().trim().toUpperCase()
+            : defaultCycle;
+
+        if (assignmentRepository.existsByTeacherIdAndSubjectIdAndEvaluationCycle(t.getId(), s.getId(), cycle)) {
+            throw new ConflictException("This teacher is already assigned to this subject for " + cycle + ".");
+        }
+        SubjectAssignment a = new SubjectAssignment();
+        a.setTeacher(t);
+        a.setSubject(s);
+        a.setCycle(evaluationCycleRepository.findByCycleCodeIgnoreCase(cycle).orElse(null));
+        a.setEvaluationCycle(cycle);
+        return toAssignmentDto(assignmentRepository.save(a));
+    }
+
+    @Transactional
+    public void deleteAssignment(Long id) {
+        if (!assignmentRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Assignment not found.");
+        }
+        assignmentRepository.deleteById(id);
+    }
+
+    @Transactional
+    public void deleteFeedback(Long id) {
+        if (!feedbackRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Feedback record not found.");
+        }
+        feedbackRepository.deleteById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listDepartments() {
+        return departmentRepository.findAll().stream().map(this::toDepartmentDto).toList();
+    }
+
+    @Transactional
+    public Map<String, Object> createDepartment(DepartmentUpsertRequest req) {
+        String code = req.code().trim().toUpperCase();
+        if (departmentRepository.findByCode(code).isPresent()) {
+            throw new ConflictException("Department code already exists: " + code);
+        }
+        Department d = departmentRepository.save(new Department(code, req.name().trim()));
+        return toDepartmentDto(d);
+    }
+
+    @Transactional
+    public Map<String, Object> updateDepartment(Long id, DepartmentUpsertRequest req) {
+        Department d = findDepartment(id);
+        String code = req.code().trim().toUpperCase();
+        departmentRepository.findByCode(code).ifPresent(existing -> {
+            if (!Objects.equals(existing.getId(), id)) {
+                throw new ConflictException("Department code already exists: " + code);
+            }
+        });
+        d.setCode(code);
+        d.setName(req.name().trim());
+        return toDepartmentDto(departmentRepository.save(d));
+    }
+
+    @Transactional
+    public void deleteDepartment(Long id) {
+        Department d = findDepartment(id);
+        long deps = studentRepository.countByDepartmentId(id)
+            + teacherRepository.countByDepartmentId(id)
+            + subjectRepository.countByDepartmentId(id);
+        if (deps > 0) {
+            throw new ConflictException("Cannot delete department while students, teachers, or subjects belong to it.");
+        }
+        departmentRepository.delete(d);
+    }
+
+    @Transactional
+    public Map<String, String> changePassword(String userId, ChangePasswordRequest req) {
+        User u = userRepository.findByUserIdIgnoreCase(userId)
+            .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+        if (!passwordEncoder.matches(req.currentPassword(), u.getPasswordHash())) {
+            throw new BadRequestException("Current password is incorrect.");
+        }
+        u.setPasswordHash(passwordEncoder.encode(req.newPassword().trim()));
+        userRepository.save(u);
+        return Map.of("message", "Password updated successfully.");
+    }
+
+    private double round2(double val) {
+        return Math.round(val * 100.0) / 100.0;
+    }
+
+    private Department findDepartment(Long id) {
+        return departmentRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Department not found."));
+    }
+
+    private Map<String, Object> toDepartmentDto(Department d) {
+        return Map.of("id", d.getId(), "code", d.getCode(), "name", d.getName());
+    }
+
+    private Map<String, Object> toTeacherDto(Teacher t) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", t.getId());
+        m.put("userId", t.getUser().getUserId());
+        m.put("fullName", t.getUser().getFullName());
+        m.put("email", t.getUser().getEmail());
+        m.put("departmentId", t.getDepartment().getId());
+        m.put("departmentName", t.getDepartment().getName());
+        m.put("designation", t.getDesignation());
+        m.put("specialization", t.getSpecialization());
+        m.put("phoneNumber", t.getPhoneNumber());
+        return m;
+    }
+
+    private Map<String, Object> toStudentDto(Student s) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", s.getId());
+        m.put("userId", s.getUser().getUserId());
+        m.put("fullName", s.getUser().getFullName());
+        m.put("email", s.getUser().getEmail());
+        m.put("departmentId", s.getDepartment().getId());
+        m.put("departmentName", s.getDepartment().getName());
+        m.put("semester", s.getSemester());
+        m.put("rollNumber", s.getRollNumber());
+        m.put("phoneNumber", s.getPhoneNumber());
+        return m;
+    }
+
+    private Map<String, Object> toSubjectDto(Subject sub) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", sub.getId());
+        m.put("code", sub.getCode());
+        m.put("name", sub.getName());
+        m.put("departmentId", sub.getDepartment().getId());
+        m.put("departmentName", sub.getDepartment().getName());
+        m.put("semester", sub.getSemester());
+        m.put("credits", sub.getCredits());
+        return m;
+    }
+
+    private Map<String, Object> toAssignmentDto(SubjectAssignment a) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", a.getId());
+        m.put("teacherId", a.getTeacher().getId());
+        m.put("teacherName", a.getTeacher().getUser().getFullName());
+        m.put("subjectId", a.getSubject().getId());
+        m.put("subjectCode", a.getSubject().getCode());
+        m.put("subjectName", a.getSubject().getName());
+        m.put("semester", a.getSubject().getSemester());
+        m.put("departmentName", a.getSubject().getDepartment().getName());
+        m.put("evaluationCycle", a.getEvaluationCycle());
+        return m;
+    }
+
+    public Map<String, Object> toAdminFeedbackDto(Feedback f) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", f.getId());
+        m.put("evaluationCycle", f.getEvaluationCycle());
+        if (f.isAnonymous()) {
+            m.put("studentUserId", "ANONYMOUS");
+            m.put("studentName", "Anonymous Student");
+        } else {
+            m.put("studentUserId", f.getStudent().getUser().getUserId());
+            m.put("studentName", f.getStudent().getUser().getFullName());
+        }
+        m.put("teacherId", f.getTeacher().getId());
+        m.put("teacherName", f.getTeacher().getUser().getFullName());
+        m.put("subjectId", f.getSubject().getId());
+        m.put("subjectCode", f.getSubject().getCode());
+        m.put("subjectName", f.getSubject().getName());
+        m.put("departmentName", f.getSubject().getDepartment().getName());
+        m.put("teachingQualityRating", f.getTeachingQualityRating());
+        m.put("communicationRating", f.getCommunicationRating());
+        m.put("subjectKnowledgeRating", f.getSubjectKnowledgeRating());
+        m.put("interactionRating", f.getInteractionRating());
+        m.put("overallRating", f.getOverallRating());
+        m.put("comments", f.getComments());
+        m.put("anonymous", f.isAnonymous());
+        m.put("createdAt", f.getCreatedAt().toString());
+        return m;
+    }
+}

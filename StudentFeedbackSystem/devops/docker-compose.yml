@@ -1,0 +1,45 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: sfms-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-student_feedback_db}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ChangeMeRoot123!}
+      MYSQL_USER: ${DB_USERNAME:-sfms_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-ChangeMeApp123!}
+    ports:
+      - "3306:3306"
+    volumes:
+      - sfms_mysql_data:/var/lib/mysql
+      - ../database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-ChangeMeRoot123!}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ..
+      dockerfile: devops/Dockerfile
+    container_name: sfms-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    environment:
+      SERVER_PORT: 8080
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-student_feedback_db}
+      DB_USERNAME: ${DB_USERNAME:-sfms_user}
+      DB_PASSWORD: ${DB_PASSWORD:-ChangeMeApp123!}
+      JWT_SECRET: ${JWT_SECRET:-replace-with-strong-production-secret-at-least-32-chars}
+      EVALUATION_CYCLE: ${EVALUATION_CYCLE:-FALL-2026}
+
+volumes:
+  sfms_mysql_data:

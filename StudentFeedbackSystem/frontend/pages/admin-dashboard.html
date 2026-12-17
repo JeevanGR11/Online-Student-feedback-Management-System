@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard | Online Student Feedback Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="../css/styles.css" rel="stylesheet" />
+</head>
+<body>
+  <div class="dashboard-shell">
+    <!-- Desktop Sidebar (White + Pastel Lavender + Light Blue + Soft Purple + Pale Teal) -->
+    <aside class="dashboard-sidebar dashboard-sidebar--admin">
+      <div class="d-flex align-items-center gap-2 px-2 pb-3 mb-3 border-bottom">
+        <span class="brand-emblem" style="width: 40px; height: 40px; font-size: 1.15rem; background: linear-gradient(135deg,#e0e7ff,#ede9fe); color:#6d28d9;">
+          <i class="bi bi-sliders2-vertical"></i>
+        </span>
+        <div>
+          <div class="fw-bold text-dark small lh-sm">Admin Portal</div>
+          <span class="badge rounded-pill" style="background-color: #ede9fe; color: #5b21b6; font-size: 0.7rem;">Administrator</span>
+        </div>
+      </div>
+
+      <nav class="flex-grow-1" aria-label="Admin Sidebar Navigation">
+        <button type="button" class="sidebar-nav-link active--admin" data-section="overviewSection">
+          <i class="bi bi-grid-1x2"></i> Dashboard
+        </button>
+        <button type="button" class="sidebar-nav-link" data-section="studentsSection">
+          <i class="bi bi-people"></i> Manage Students
+        </button>
+        <button type="button" class="sidebar-nav-link" data-section="teachersSection">
+          <i class="bi bi-person-video3"></i> Manage Teachers
+        </button>
+        <button type="button" class="sidebar-nav-link" data-section="departmentSection">
+          <i class="bi bi-building"></i> Departments
+        </button>
+        <button type="button" class="sidebar-nav-link" data-section="subjectsSection">
+          <i class="bi bi-journal-bookmark"></i> Subjects
+        </button>
+        <button type="button" class="sidebar-nav-link" data-section="assignmentsSection">
+          <i class="bi bi-diagram-3"></i> Assign Subjects
+        </button>
+        <button type="button" class="sidebar-nav-link" data-section="allFeedbackSection">
+          <i class="bi bi-chat-square-dots"></i> All Feedback
+        </button>
+        <button type="button" class="sidebar-nav-link" data-section="analyticsSection">
+          <i class="bi bi-graph-up-arrow"></i> Analytics
+        </button>
+        <button type="button" class="sidebar-nav-link" data-section="reportsSection">
+          <i class="bi bi-file-earmark-spreadsheet"></i> Reports
+        </button>
+        <button type="button" class="sidebar-nav-link" data-section="settingsSection">
+          <i class="bi bi-gear"></i> Settings
+        </button>
+      </nav>
+
+      <div class="pt-3 border-top">
+        <button type="button" id="logoutBtnSidebar" class="btn btn-soft-back w-100 d-flex align-items-center justify-content-center gap-2">
+          <i class="bi bi-box-arrow-right"></i> Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Sidebar -->
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" style="background: linear-gradient(180deg, #ffffff 0%, #f5f3ff 100%);">
+      <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title fw-bold text-dark">Admin Portal</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+      </div>
+      <div class="offcanvas-body d-flex flex-column">
+        <nav class="flex-grow-1">
+          <button type="button" class="sidebar-nav-link active--admin" data-section="overviewSection"><i class="bi bi-grid-1x2"></i> Dashboard</button>
+          <button type="button" class="sidebar-nav-link" data-section="studentsSection"><i class="bi bi-people"></i> Manage Students</button>
+          <button type="button" class="sidebar-nav-link" data-section="teachersSection"><i class="bi bi-person-video3"></i> Manage Teachers</button>
+          <button type="button" class="sidebar-nav-link" data-section="departmentSection"><i class="bi bi-building"></i> Departments</button>
+          <button type="button" class="sidebar-nav-link" data-section="subjectsSection"><i class="bi bi-journal-bookmark"></i> Subjects</button>
+          <button type="button" class="sidebar-nav-link" data-section="assignmentsSection"><i class="bi bi-diagram-3"></i> Assign Subjects</button>
+          <button type="button" class="sidebar-nav-link" data-section="allFeedbackSection"><i class="bi bi-chat-square-dots"></i> All Feedback</button>
+          <button type="button" class="sidebar-nav-link" data-section="analyticsSection"><i class="bi bi-graph-up-arrow"></i> Analytics</button>
+          <button type="button" class="sidebar-nav-link" data-section="reportsSection"><i class="bi bi-file-earmark-spreadsheet"></i> Reports</button>
+          <button type="button" class="sidebar-nav-link" data-section="settingsSection"><i class="bi bi-gear"></i> Settings</button>
+        </nav>
+        <button type="button" id="logoutBtnMobile" class="btn btn-soft-back w-100 mt-3"><i class="bi bi-box-arrow-right me-1"></i> Logout</button>
+      </div>
+    </div>
+
+    <div class="dashboard-main">
+      <!-- Top Navigation -->
+      <header class="dashboard-header">
+        <div class="d-flex align-items-center gap-3">
+          <button class="btn btn-soft-back d-lg-none px-2 py-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-label="Menu">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <h1 class="h5 fw-bold text-dark mb-0" id="welcomeHeading">Welcome Admin</h1>
+            <small class="text-muted" id="adminMetaLine">Loading administrator profile...</small>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 gap-sm-3">
+          <!-- Global Search -->
+          <div class="dropdown d-none d-md-block" style="width: 250px;">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+              <input
+                type="search"
+                id="globalSearchInput"
+                class="form-control border-start-0"
+                placeholder="Search students, teachers, subjects..."
+                autocomplete="off"
+              />
+            </div>
+            <div id="globalSearchResults" class="dropdown-menu w-100 p-2 shadow-sm border mt-1 d-none" style="max-height: 280px; overflow-y: auto;"></div>
+          </div>
+
+          <!-- Notification Bell -->
+          <div class="dropdown">
+            <button
+              class="notif-btn"
+              type="button"
+              id="notificationBellBtn"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              aria-label="Admin Notifications"
+            >
+              <i class="bi bi-bell fs-5"></i>
+              <span class="notif-badge d-none" id="notificationCountBadge" style="background-color:#6d28d9;">0</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end notif-dropdown p-3" aria-labelledby="notificationBellBtn">
+              <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom">
+                <span class="fw-bold small text-dark">Recent System Activity</span>
+                <span class="badge rounded-pill" style="background-color:#ede9fe;color:#5b21b6;" id="notificationSummaryPill">0 items</span>
+              </div>
+              <div id="notificationList" class="small text-secondary">Loading...</div>
+            </div>
+          </div>
+
+          <!-- Admin Profile Pill -->
+          <button type="button" id="topProfileBtn" class="user-avatar-pill text-decoration-none" title="Admin Profile & Settings">
+            <span class="user-avatar-circle" id="adminAvatarInitials" style="background: linear-gradient(135deg, #ddd6fe 0%, #bfdbfe 100%);">AD</span>
+            <span class="fw-semibold text-dark small d-none d-sm-inline" id="topAdminName">Admin</span>
+          </button>
+
+          <button type="button" id="logoutBtnTop" class="btn btn-soft-back btn-sm d-inline-flex align-items-center gap-1">
+            <i class="bi bi-box-arrow-right"></i>
+            <span class="d-none d-md-inline">Logout</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <div id="adminLoadingBar" class="soft-gray-card d-flex align-items-center gap-3 mb-4">
+          <div class="spinner-border spinner-border-sm" style="color:#6d28d9;" role="status" aria-hidden="true"></div>
+          <span class="small fw-medium text-secondary">Loading institution data, analytics, and management records...</span>
+        </div>
+
+        <div id="adminAlert" class="d-none" role="alert"></div>
+
+        <!-- 1. DASHBOARD OVERVIEW -->
+        <section id="overviewSection" class="dashboard-section">
+          <div class="surface-card mb-4" style="background: linear-gradient(135deg, #ffffff 0%, #eef5ff 50%, #f4f1ff 100%);">
+            <span class="badge rounded-pill mb-2" style="background-color: #ede9fe; color: #5b21b6;">University Administration Portal</span>
+            <h2 class="h4 fw-bold text-dark mb-1">Institution Feedback Control Center</h2>
+            <p class="text-secondary mb-0">Manage students, teachers, departments, subjects, course assignments, and analytics from one unified portal.</p>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="text-muted small fw-semibold">Total Students</div>
+                    <div class="display-6 fw-bold text-dark mt-1" id="statTotalStudents">0</div>
+                  </div>
+                  <div class="stat-icon" style="background-color: #dbeafe; color: #2563eb;"><i class="bi bi-people"></i></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="text-muted small fw-semibold">Total Teachers</div>
+                    <div class="display-6 fw-bold text-dark mt-1" id="statTotalTeachers">0</div>
+                  </div>
+                  <div class="stat-icon" style="background-color: #e0f2fe; color: #0284c7;"><i class="bi bi-person-video3"></i></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="text-muted small fw-semibold">Total Subjects</div>
+                    <div class="display-6 fw-bold text-dark mt-1" id="statTotalSubjects">0</div>
+                  </div>
+                  <div class="stat-icon" style="background-color: #ede9fe; color: #6d28d9;"><i class="bi bi-journal-bookmark"></i></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="text-muted small fw-semibold">Total Feedback Submissions</div>
+                    <div class="display-6 fw-bold mt-1" style="color: #6d28d9;" id="statTotalFeedback">0</div>
+                  </div>
+                  <div class="stat-icon" style="background-color: #ccfbf1; color: #0d9488;"><i class="bi bi-chat-square-heart"></i></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-4">
+            <div class="col-12 col-lg-7">
+              <div class="surface-card h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h3 class="h6 fw-bold text-dark mb-0">Recent Activity</h3>
+                  <button type="button" id="overviewGoFeedbackBtn" class="btn btn-soft-back btn-sm">View All Feedback</button>
+                </div>
+                <div id="overviewRecentActivity" class="d-flex flex-column gap-2"></div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-5">
+              <div class="surface-card h-100">
+                <h3 class="h6 fw-bold text-dark mb-3">Feedback Summary</h3>
+                <div class="row g-3 mb-3" id="overviewFeedbackSummaryGrid"></div>
+                <div style="height: 210px;"><canvas id="overviewSummaryChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. MANAGE STUDENTS -->
+        <section id="studentsSection" class="dashboard-section d-none">
+          <div class="surface-card mb-4">
+            <h2 class="h5 fw-bold text-dark mb-3" id="studentFormTitle">Add New Student</h2>
+            <form id="studentForm" class="row g-3">
+              <input type="hidden" id="studentEditId" />
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Student ID</label>
+                <input type="text" id="studentUserId" class="form-control" placeholder="e.g., STU006" required />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Full Name</label>
+                <input type="text" id="studentFullName" class="form-control" placeholder="Alex Rivera" required />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Email</label>
+                <input type="email" id="studentEmail" class="form-control" placeholder="student@university.edu" required />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Phone Number</label>
+                <input type="text" id="studentPhoneNumber" class="form-control" placeholder="+1 (555) 248-0199" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Department</label>
+                <select id="studentDepartment" class="form-select" required></select>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold text-secondary">Semester</label>
+                <input type="number" id="studentSemester" class="form-control" min="1" max="10" value="5" required />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Roll Number / USN</label>
+                <input type="text" id="studentRollNumber" class="form-control" placeholder="CS2024-006" required />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold text-secondary">Password <small class="text-muted">(blank keeps current on edit)</small></label>
+                <input type="password" id="studentPassword" class="form-control" placeholder="Min 6 characters" />
+              </div>
+              <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-portal btn-admin"><i class="bi bi-check2-circle"></i> Save Student</button>
+                <button type="button" id="cancelStudentEditBtn" class="btn btn-soft-back d-none">Cancel Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="surface-card">
+            <div class="row g-2 align-items-center mb-3">
+              <div class="col-md-4"><h3 class="h6 fw-bold text-dark mb-0">Registered Students</h3></div>
+              <div class="col-md-4">
+                <input type="search" id="studentSearchInput" class="form-control form-control-sm" placeholder="Search by ID, name, email, roll no..." />
+              </div>
+              <div class="col-md-2">
+                <select id="studentFilterDept" class="form-select form-select-sm"><option value="ALL">All Departments</option></select>
+              </div>
+              <div class="col-md-2">
+                <select id="studentFilterSem" class="form-select form-select-sm">
+                  <option value="ALL">All Semesters</option>
+                  <option value="1">Sem 1</option><option value="2">Sem 2</option><option value="3">Sem 3</option><option value="4">Sem 4</option>
+                  <option value="5">Sem 5</option><option value="6">Sem 6</option><option value="7">Sem 7</option><option value="8">Sem 8</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-light-portal align-middle mb-0">
+                <thead>
+                  <tr><th>Student ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Department</th><th>Semester</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody id="studentsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. MANAGE TEACHERS -->
+        <section id="teachersSection" class="dashboard-section d-none">
+          <div class="surface-card mb-4">
+            <h2 class="h5 fw-bold text-dark mb-3" id="teacherFormTitle">Add New Teacher</h2>
+            <form id="teacherForm" class="row g-3">
+              <input type="hidden" id="teacherEditId" />
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Teacher ID</label>
+                <input type="text" id="teacherUserId" class="form-control" placeholder="e.g., TCH005" required />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Full Name</label>
+                <input type="text" id="teacherFullName" class="form-control" placeholder="Dr. Jane Doe" required />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Email</label>
+                <input type="email" id="teacherEmail" class="form-control" placeholder="teacher@university.edu" required />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Phone Number</label>
+                <input type="text" id="teacherPhoneNumber" class="form-control" placeholder="+1 (555) 310-1009" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Department</label>
+                <select id="teacherDepartment" class="form-select" required></select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Designation</label>
+                <input type="text" id="teacherDesignation" class="form-control" placeholder="Associate Professor" required />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Specialization</label>
+                <input type="text" id="teacherSpecialization" class="form-control" placeholder="Distributed Systems" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Password <small class="text-muted">(blank keeps current)</small></label>
+                <input type="password" id="teacherPassword" class="form-control" placeholder="Min 6 characters" />
+              </div>
+              <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-portal btn-admin"><i class="bi bi-check2-circle"></i> Save Teacher</button>
+                <button type="button" id="cancelTeacherEditBtn" class="btn btn-soft-back d-none">Cancel Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="surface-card">
+            <div class="row g-2 align-items-center mb-3">
+              <div class="col-md-5"><h3 class="h6 fw-bold text-dark mb-0">Registered Teachers</h3></div>
+              <div class="col-md-4">
+                <input type="search" id="teacherSearchInput" class="form-control form-control-sm" placeholder="Search by ID, name, email, designation..." />
+              </div>
+              <div class="col-md-3">
+                <select id="teacherFilterDept" class="form-select form-select-sm"><option value="ALL">All Departments</option></select>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-light-portal align-middle mb-0">
+                <thead>
+                  <tr><th>Teacher ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Department</th><th>Designation</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody id="teachersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. DEPARTMENT MANAGEMENT -->
+        <section id="departmentSection" class="dashboard-section d-none">
+          <div class="surface-card mb-4">
+            <h2 class="h5 fw-bold text-dark mb-3" id="departmentFormTitle">Add New Department</h2>
+            <form id="departmentForm" class="row g-3 align-items-end">
+              <input type="hidden" id="departmentEditId" />
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Department Code</label>
+                <input type="text" id="departmentCode" class="form-control" placeholder="e.g., MECH" maxlength="20" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Department Name</label>
+                <input type="text" id="departmentName" class="form-control" placeholder="e.g., Mechanical Engineering" maxlength="120" required />
+              </div>
+              <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-portal btn-admin flex-grow-1"><i class="bi bi-check2-circle"></i> Save Dept</button>
+                <button type="button" id="cancelDepartmentEditBtn" class="btn btn-soft-back d-none">Cancel</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="surface-card">
+            <h3 class="h6 fw-bold text-dark mb-3">Academic Departments</h3>
+            <div class="table-responsive">
+              <table class="table table-light-portal align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Department Name</th>
+                    <th>Students</th>
+                    <th>Teachers</th>
+                    <th>Subjects</th>
+                    <th>Feedback</th>
+                    <th>Avg Rating</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="departmentReportBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. SUBJECT MANAGEMENT -->
+        <section id="subjectsSection" class="dashboard-section d-none">
+          <div class="surface-card mb-4">
+            <h2 class="h5 fw-bold text-dark mb-3" id="subjectFormTitle">Add New Subject</h2>
+            <form id="subjectForm" class="row g-3">
+              <input type="hidden" id="subjectEditId" />
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Subject Code</label>
+                <input type="text" id="subjectCode" class="form-control" placeholder="CS305" required />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold text-secondary">Subject Name</label>
+                <input type="text" id="subjectName" class="form-control" placeholder="Cloud Computing" required />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Department</label>
+                <select id="subjectDepartment" class="form-select" required></select>
+              </div>
+              <div class="col-md-1">
+                <label class="form-label small fw-semibold text-secondary">Sem</label>
+                <input type="number" id="subjectSemester" class="form-control" min="1" max="10" value="5" required />
+              </div>
+              <div class="col-md-1">
+                <label class="form-label small fw-semibold text-secondary">Credits</label>
+                <input type="number" id="subjectCredits" class="form-control" min="1" max="6" value="4" required />
+              </div>
+              <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-portal btn-admin"><i class="bi bi-check2-circle"></i> Save Subject</button>
+                <button type="button" id="cancelSubjectEditBtn" class="btn btn-soft-back d-none">Cancel Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="surface-card">
+            <div class="row g-2 align-items-center mb-3">
+              <div class="col-md-5"><h3 class="h6 fw-bold text-dark mb-0">All Subjects</h3></div>
+              <div class="col-md-4">
+                <input type="search" id="subjectSearchInput" class="form-control form-control-sm" placeholder="Search by code or subject name..." />
+              </div>
+              <div class="col-md-3">
+                <select id="subjectFilterDept" class="form-select form-select-sm"><option value="ALL">All Departments</option></select>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-light-portal align-middle mb-0">
+                <thead>
+                  <tr><th>Subject Code</th><th>Subject Name</th><th>Department</th><th>Semester</th><th>Credits</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody id="subjectsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. ASSIGN SUBJECTS -->
+        <section id="assignmentsSection" class="dashboard-section d-none">
+          <div class="surface-card mb-4">
+            <h2 class="h5 fw-bold text-dark mb-3">Assign Teacher to Subject</h2>
+            <form id="assignmentForm" class="row g-3 align-items-end">
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold text-secondary">Teacher</label>
+                <select id="assignTeacherSelect" class="form-select" required></select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold text-secondary">Subject</label>
+                <select id="assignSubjectSelect" class="form-select" required></select>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold text-secondary">Evaluation Cycle</label>
+                <input type="text" id="assignCycleInput" class="form-control" value="FALL-2026" required />
+              </div>
+              <div class="col-md-2">
+                <button type="submit" class="btn btn-portal btn-admin w-100"><i class="bi bi-link-45deg"></i> Assign</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="surface-card">
+            <h3 class="h6 fw-bold text-dark mb-3">Active Teacher-Subject Assignments</h3>
+            <div class="table-responsive">
+              <table class="table table-light-portal align-middle mb-0">
+                <thead>
+                  <tr><th>Teacher Name</th><th>Subject Name</th><th>Department</th><th>Semester</th><th>Cycle</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody id="assignmentsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. ALL FEEDBACK -->
+        <section id="allFeedbackSection" class="dashboard-section d-none">
+          <div class="surface-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h2 class="h5 fw-bold text-dark mb-0">All Feedback Submissions</h2>
+                <small class="text-muted">Filter by department, teacher, subject, and evaluation cycle. Anonymous student identities are protected.</small>
+              </div>
+              <button type="button" id="exportFilteredFeedbackCsvBtn" class="btn btn-portal btn-student btn-sm">
+                <i class="bi bi-download"></i> Export Filtered CSV
+              </button>
+            </div>
+            <div class="row g-2 align-items-center mb-3">
+              <div class="col-md-3">
+                <input type="search" id="feedbackSearchInput" class="form-control form-control-sm" placeholder="Search comments..." />
+              </div>
+              <div class="col-md-3">
+                <select id="adminFeedbackDeptFilter" class="form-select form-select-sm"><option value="ALL">All Departments</option></select>
+              </div>
+              <div class="col-md-2">
+                <select id="adminFeedbackTeacherFilter" class="form-select form-select-sm"><option value="ALL">All Teachers</option></select>
+              </div>
+              <div class="col-md-2">
+                <select id="adminFeedbackSubjectFilter" class="form-select form-select-sm"><option value="ALL">All Subjects</option></select>
+              </div>
+              <div class="col-md-2">
+                <select id="adminFeedbackCycleFilter" class="form-select form-select-sm"><option value="ALL">All Cycles</option></select>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-light-portal align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Feedback ID</th>
+                    <th>Subject</th>
+                    <th>Teacher</th>
+                    <th>Ratings (TQ/CM/SK/CI &amp; Overall)</th>
+                    <th>Comments</th>
+                    <th>Submission Date</th>
+                    <th>Anonymous Status</th>
+                    <th class="text-end">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="allFeedbackTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. ANALYTICS (6 Chart.js Pastel Charts) -->
+        <section id="analyticsSection" class="dashboard-section d-none">
+          <div class="row g-4">
+            <div class="col-12 col-lg-6">
+              <div class="surface-card h-100">
+                <h3 class="h6 fw-bold text-dark mb-3">Department-wise Feedback Rating</h3>
+                <div style="height: 270px;"><canvas id="analyticsDeptChart"></canvas></div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-6">
+              <div class="surface-card h-100">
+                <h3 class="h6 fw-bold text-dark mb-3">Teacher Performance Comparison</h3>
+                <div style="height: 270px;"><canvas id="analyticsTeacherChart"></canvas></div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-6">
+              <div class="surface-card h-100">
+                <h3 class="h6 fw-bold text-dark mb-3">Subject-wise Ratings</h3>
+                <div style="height: 270px;"><canvas id="analyticsSubjectChart"></canvas></div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-6">
+              <div class="surface-card h-100">
+                <h3 class="h6 fw-bold text-dark mb-3">Monthly Feedback Submissions</h3>
+                <div style="height: 270px;"><canvas id="analyticsMonthlyChart"></canvas></div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-6">
+              <div class="surface-card h-100">
+                <h3 class="h6 fw-bold text-dark mb-3">Student Participation Percentage</h3>
+                <div style="height: 270px;"><canvas id="analyticsParticipationChart"></canvas></div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-6">
+              <div class="surface-card h-100">
+                <h3 class="h6 fw-bold text-dark mb-3">Overall Satisfaction Chart</h3>
+                <div style="height: 270px;"><canvas id="analyticsSatisfactionChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. REPORTS (Date Filters + CSV Export) -->
+        <section id="reportsSection" class="dashboard-section d-none">
+          <div class="surface-card mb-4">
+            <div class="row g-3 align-items-end">
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">From Date</label>
+                <input type="date" id="reportStartDate" class="form-control form-control-sm" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">To Date</label>
+                <input type="date" id="reportEndDate" class="form-control form-control-sm" />
+              </div>
+              <div class="col-md-6 d-flex flex-wrap gap-2 justify-content-md-end">
+                <button type="button" id="applyReportFilterBtn" class="btn btn-portal btn-admin btn-sm"><i class="bi bi-funnel"></i> Apply Date Filter</button>
+                <button type="button" id="resetReportFilterBtn" class="btn btn-soft-back btn-sm">Reset</button>
+                <button type="button" id="exportFeedbackCsvBtn" class="btn btn-portal btn-student btn-sm"><i class="bi bi-download"></i> Export Feedback CSV</button>
+                <button type="button" id="exportTeacherCsvBtn" class="btn btn-portal btn-teacher btn-sm"><i class="bi bi-download"></i> Export Teacher CSV</button>
+                <button type="button" id="exportDeptCsvBtn" class="btn btn-soft-back btn-sm"><i class="bi bi-download"></i> Export Dept CSV</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-4">
+            <div class="col-12">
+              <div class="surface-card">
+                <h3 class="h6 fw-bold text-dark mb-3">Feedback Summary Report</h3>
+                <div class="table-responsive">
+                  <table class="table table-light-portal align-middle mb-0">
+                    <thead><tr><th>ID</th><th>Date</th><th>Subject</th><th>Teacher</th><th>Overall</th><th>Anonymous Status</th></tr></thead>
+                    <tbody id="reportFeedbackBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-6">
+              <div class="surface-card h-100">
+                <h3 class="h6 fw-bold text-dark mb-3">Teacher Performance Report</h3>
+                <div class="table-responsive">
+                  <table class="table table-light-portal align-middle mb-0">
+                    <thead><tr><th>Teacher</th><th>Department</th><th>Feedback Count</th><th>Avg Rating</th></tr></thead>
+                    <tbody id="reportTeacherBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-6">
+              <div class="surface-card h-100">
+                <h3 class="h6 fw-bold text-dark mb-3">Department Report</h3>
+                <div class="table-responsive">
+                  <table class="table table-light-portal align-middle mb-0">
+                    <thead><tr><th>Department</th><th>Students</th><th>Teachers</th><th>Feedback Count</th><th>Avg Rating</th></tr></thead>
+                    <tbody id="reportDeptBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10. SETTINGS (Admin Profile + Change Password + System Info) -->
+        <section id="settingsSection" class="dashboard-section d-none">
+          <div class="row g-4">
+            <div class="col-12 col-lg-6">
+              <div class="surface-card h-100">
+                <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+                  <div class="user-avatar-circle" id="profileAvatarCircle" style="width: 60px; height: 60px; font-size: 1.25rem; background: linear-gradient(135deg, #ddd6fe 0%, #bfdbfe 100%);">AD</div>
+                  <div>
+                    <h2 class="h5 fw-bold text-dark mb-0" id="profileFullName">Administrator</h2>
+                    <div class="small text-muted" id="profileUserId">ADM001</div>
+                  </div>
+                </div>
+                <div class="row g-3 mb-4" id="profileDetailsGrid"></div>
+                <div class="soft-gray-card">
+                  <div class="small fw-bold text-dark mb-2">System Information</div>
+                  <div id="systemInfoList" class="small text-secondary"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-lg-6">
+              <div class="surface-card h-100">
+                <h3 class="h5 fw-bold text-dark mb-1">Change Password</h3>
+                <p class="small text-muted mb-3">Update your administrator account password securely (BCrypt hashed).</p>
+                <div id="changePasswordAlert" class="d-none"></div>
+                <form id="changePasswordForm" novalidate>
+                  <div class="mb-3">
+                    <label for="currentPasswordInput" class="form-label small fw-semibold text-secondary">Current Password</label>
+                    <input type="password" id="currentPasswordInput" class="form-control" required />
+                  </div>
+                  <div class="mb-3">
+                    <label for="newPasswordInput" class="form-label small fw-semibold text-secondary">New Password</label>
+                    <input type="password" id="newPasswordInput" class="form-control" minlength="6" required />
+                  </div>
+                  <div class="mb-4">
+                    <label for="confirmNewPasswordInput" class="form-label small fw-semibold text-secondary">Confirm New Password</label>
+                    <input type="password" id="confirmNewPasswordInput" class="form-control" minlength="6" required />
+                  </div>
+                  <button type="submit" class="btn btn-portal btn-admin"><i class="bi bi-key"></i> Update Password</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal for Deletions -->
+  <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0 shadow">
+        <div class="modal-header border-bottom-0 pb-1">
+          <h5 class="modal-title fw-bold text-dark" id="deleteConfirmModalLabel">Confirm Deletion</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body text-secondary small" id="deleteConfirmMessage">
+          Are you sure you want to delete this record? This action cannot be undone.
+        </div>
+        <div class="modal-footer border-top-0 pt-1">
+          <button type="button" class="btn btn-soft-back btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger btn-sm px-3" id="confirmDeleteActionBtn">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/admin-dashboard.js"></script>
+</body>
+</html>
