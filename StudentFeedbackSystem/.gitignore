@@ -29,9 +29,11 @@ node_modules/
 .env
 .env.*
 !.env.example
+!.env.prod.example
 application-local.properties
 application-local.yml
-application-prod.properties
+application-prod-local.properties
+!backend/src/main/resources/application-prod.properties
 
 # Local Database & Storage Files
 *.db

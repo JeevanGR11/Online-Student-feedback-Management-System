@@ -1,6 +1,7 @@
 # Build & Dependency Directories
 target/
 build/
+dist/
 out/
 node_modules/
 
@@ -35,9 +36,11 @@ node_modules/
 .env
 .env.*
 !.env.example
+!.env.prod.example
 application-local.properties
 application-local.yml
-application-prod.properties
+application-prod-local.properties
+!StudentFeedbackSystem/backend/src/main/resources/application-prod.properties
 
 # Local Database & Storage Files
 *.db

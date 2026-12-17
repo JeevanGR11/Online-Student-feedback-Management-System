@@ -4,6 +4,8 @@ import com.studentfeedback.entity.*;
 import com.studentfeedback.repository.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,11 +15,14 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Repeatable idempotent database initializer.
+ * Repeatable idempotent database initializer for non-production environments.
  * Inserts sample departments, evaluation cycle, admin, teachers, students, subjects,
  * subject assignments, and initial feedback without creating duplicates on restarts.
+ * Disabled when the "prod" profile is active so demo credentials are never seeded in production.
  */
 @Component
+@Profile("!prod")
+@ConditionalOnProperty(name = "app.seed-demo-data", havingValue = "true", matchIfMissing = true)
 public class DataInitializer implements CommandLineRunner {
 
     private final DepartmentRepository departmentRepository;

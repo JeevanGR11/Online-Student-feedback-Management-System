@@ -49,12 +49,15 @@ See [`StudentFeedbackSystem/documentation/ARCHITECTURE.md`](StudentFeedbackSyste
 ```text
 .
 ├── .env.example
+├── .env.prod.example
 ├── .gitignore
+├── DEPLOYMENT_GUIDE.md
 ├── DOCKER_GUIDE.md
 ├── GIT_GUIDE.md
 ├── JENKINS_CICD_GUIDE.md
 ├── Jenkinsfile
 ├── README.md
+├── docker-compose.prod.yml
 ├── docker-compose.yml
 └── StudentFeedbackSystem/
     ├── .gitignore
@@ -62,10 +65,13 @@ See [`StudentFeedbackSystem/documentation/ARCHITECTURE.md`](StudentFeedbackSyste
     ├── README.md
     ├── frontend/
     │   ├── Dockerfile
+    │   ├── build-prod.sh
+    │   ├── netlify.toml
     │   ├── nginx.conf
+    │   ├── vercel.json
     │   ├── index.html
     │   ├── css/styles.css
-    │   ├── js/                # config.js, api.js, ui.js, login.js, dashboards
+    │   ├── js/                # env-config.js, config.js, api.js, ui.js, login.js, dashboards
     │   └── pages/             # Role login pages & role dashboards
     ├── backend/
     │   ├── Dockerfile
@@ -75,10 +81,12 @@ See [`StudentFeedbackSystem/documentation/ARCHITECTURE.md`](StudentFeedbackSyste
     │       ├── main/java/com/studentfeedback/
     │       ├── main/resources/application.properties
     │       ├── main/resources/application-docker.properties
+    │       ├── main/resources/application-prod.properties
     │       └── test/java/com/studentfeedback/
     ├── database/
     │   ├── schema.sql
     │   ├── seed.sql
+    │   ├── prod-setup.sql
     │   └── DATABASE_DESIGN.md
     ├── devops/
     │   ├── Dockerfile
@@ -155,7 +163,18 @@ See [`DOCKER_GUIDE.md`](DOCKER_GUIDE.md) for logs, persistence details, and tear
 - *Teacher Dashboard*: `[Screenshot Placeholder — Faculty Analytics Charts & Anonymous Reviews]`
 - *Admin Dashboard*: `[Screenshot Placeholder — Institution KPIs, CRUD Tables & Department Reports]`
 
+## Cloud & Production Deployment
+For cloud hosting (Vercel/Netlify static frontend + Render Docker backend + Managed MySQL 8.0) or self-hosted production Docker Compose (`docker-compose.prod.yml`), see [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md):
+```bash
+# 1. Apply schema & least-privilege MySQL user on your production database
+#    (StudentFeedbackSystem/database/schema.sql + StudentFeedbackSystem/database/prod-setup.sql)
+
+# 2. Run production Docker stack on a VPS (with SPRING_PROFILES_ACTIVE=prod, demo seeding disabled)
+cp .env.prod.example .env.prod
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+```
+
 ## Future Enhancements
 - Automated email reminders to students for pending evaluations before cycle deadlines.
 - Multi-cycle comparison charts and PDF export on the backend.
-- Production cloud/VM deployment checklist and environment hardening (building on [`JENKINS_CICD_GUIDE.md`](JENKINS_CICD_GUIDE.md) and [`DOCKER_GUIDE.md`](DOCKER_GUIDE.md)).
+- Flyway/Liquibase automated database migrations for zero-downtime schema evolution.

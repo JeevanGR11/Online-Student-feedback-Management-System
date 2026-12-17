@@ -14,6 +14,9 @@ COPY js/ /usr/share/nginx/html/js/
 COPY pages/ /usr/share/nginx/html/pages/
 COPY assets/ /usr/share/nginx/html/assets/
 
+# Strip localhost development fallback from container production image
+RUN sed -i '/\/\/ DEV_ONLY_START/,/\/\/ DEV_ONLY_END/d' /usr/share/nginx/html/js/config.js
+
 EXPOSE 80
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

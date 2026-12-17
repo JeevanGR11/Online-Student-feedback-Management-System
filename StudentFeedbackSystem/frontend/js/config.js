@@ -2,16 +2,32 @@
  * Shared API & Session Configuration for Online Student Feedback Management System
  */
 (function (window) {
-  const isLocalFile = window.location.protocol === "file:";
-  const currentPort = window.location.port;
+  const configuredBase =
+    window.SFMS_ENV && typeof window.SFMS_ENV.API_BASE_URL === "string"
+      ? window.SFMS_ENV.API_BASE_URL.trim()
+      : "";
+
+  // Default to same-origin /api (Nginx reverse proxy, Spring Boot, or CDN rewrite)
+  let resolvedBaseUrl = configuredBase ? configuredBase.replace(/\/+$/, "") : "/api";
+
+  // DEV_ONLY_START
+  const hostname = window.location.hostname || "";
+  const isLocalHost =
+    window.location.protocol === "file:" ||
+    hostname === "localhost" ||
+    hostname === "127.0.0.1";
   const devStaticPorts = ["5500", "5501", "8000", "3000"];
 
-  // When served by Nginx (Docker port 80/443/custom) or Spring Boot (8080), use same-origin /api.
-  // When opened via Live Server / Python static server / file://, target http://localhost:8080/api.
-  const apiBaseUrl =
-    !isLocalFile && !devStaticPorts.includes(currentPort)
-      ? "/api"
-      : "http://localhost:8080/api";
+  if (
+    !configuredBase &&
+    isLocalHost &&
+    (window.location.protocol === "file:" || devStaticPorts.includes(window.location.port))
+  ) {
+    resolvedBaseUrl = "http://localhost:8080/api";
+  }
+  // DEV_ONLY_END
+
+  const apiBaseUrl = resolvedBaseUrl;
 
   const SESSION_KEY = "sfms_auth_session";
 
@@ -71,7 +87,17 @@
       headers["Authorization"] = "Bearer " + session.token;
     }
 
-    const response = await fetch(apiBaseUrl + endpoint, Object.assign({}, options, { headers }));
+    let response;
+    try {
+      response = await fetch(apiBaseUrl + endpoint, Object.assign({}, options, { headers }));
+    } catch (networkErr) {
+      const err = new Error(
+        "Unable to reach the backend server. Please verify the service is online and try again."
+      );
+      err.status = 0;
+      err.cause = networkErr;
+      throw err;
+    }
     const contentType = response.headers.get("content-type") || "";
     const payload = contentType.includes("application/json")
       ? await response.json()

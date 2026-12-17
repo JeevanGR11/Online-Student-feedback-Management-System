@@ -1,0 +1,16 @@
+[build]
+  command = "bash build-prod.sh"
+  publish = "dist"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+
+# Optional same-origin reverse proxy (replace URL with your live Render backend URL)
+[[redirects]]
+  from = "/api/*"
+  to = "https://REPLACE_WITH_YOUR_RENDER_BACKEND_URL.onrender.com/api/:splat"
+  status = 200
+  force = true

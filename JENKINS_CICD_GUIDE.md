@@ -92,10 +92,10 @@ The root [`Jenkinsfile`](Jenkinsfile) executes Declarative stages:
 4. **Test**: Runs `mvn -B test` using `SPRING_PROFILES_ACTIVE=test` (**H2 in-memory MySQL-mode database** configured in `src/test/resources/application-test.properties`). **No local MySQL installation or production credentials are required during CI.** Publishes JUnit XML reports (`StudentFeedbackSystem/backend/target/surefire-reports/*.xml`) and fails the build if any test fails.
 5. **Package**: Runs `mvn -B package -DskipTests` to build the executable Spring Boot JAR (`student-feedback-system-1.0.0.jar`).
 6. **Archive**: Archives `StudentFeedbackSystem/backend/target/*.jar` with fingerprinting.
-7. **Build Backend Image**: Runs `docker build -t student-feedback-system-backend:<BUILD_NUMBER> -t student-feedback-system-backend:latest StudentFeedbackSystem/backend`.
-8. **Build Frontend Image**: Runs `docker build -t student-feedback-system-frontend:<BUILD_NUMBER> -t student-feedback-system-frontend:latest StudentFeedbackSystem/frontend`.
-9. **Validate Docker Compose**: Runs `docker compose config -q` using non-secret CI validation placeholder variables (never pushes images to Docker Hub automatically).
-10. **Report**: Prints build summary, test report path, archived JAR path, and built Docker image tags, followed by `post { success / failure }` status messages.
+7. **Docker Image Build**: Runs `docker build` for `student-feedback-system-backend` and `student-feedback-system-frontend` images.
+8. **Deployment Config Validation**: Validates `docker-compose.yml`, `docker-compose.prod.yml` (`docker compose -f ... config -q` using non-secret CI validation placeholders), `application-prod.properties`, and `prod-setup.sql`.
+9. **Deploy (Gated)**: Runs only on `main` when `DEPLOY_TO_PROD=true` (parameterized build), requires manual `input` confirmation, and calls Secret Text credential `deploy-hook-url` from **Manage Jenkins -> Credentials** (never auto-deploys unprompted).
+10. **Report**: Prints build summary, test report path, archived JAR path, built Docker image tags, and deployment status, followed by `post { success / failure }` status messages.
 
 ---
 
